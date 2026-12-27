@@ -4,6 +4,7 @@
 - `CE437_BaoCao_DoAn_23521100_TranMinhNhat.pdf`: báo cáo PDF 14 trang, xuất từ DOCX đã đồng bộ sơ đồ.
 - `CE437_DoAn_M3_23521100_noHall_FINAL.pptx`: slide thuyết trình nhánh NoHall, 22 trang (18 gốc + 4 phụ lục sơ đồ), 22 speaker notes viết dạng lời thuyết trình (khoảng 1.824 từ, đọc 8-10 phút).
 - `CE437_Notes_ThuyetTrinh.md`: bản text lời thuyết trình từng slide để mở/đọc trên điện thoại.
+- `CE437_CodeMap_VanDap.md`: bản đồ slide → file:line trong source code và hỏi đáp bảo vệ (PWM, PCNT, CAN, DR2D, TFT, test).
 
 Báo cáo tách rõ phần đã kiểm chứng trên host/build/kit và phần chưa đo thực địa (ghi "CHỜ ĐO THỰC TẾ"). Firmware chính thức đi kèm nằm ở `../firmware/CE437_M3_CAN_DR_NoHall_WiFi_TFT_v2.zip`.
 

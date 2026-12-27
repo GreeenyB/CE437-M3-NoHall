@@ -5,4 +5,6 @@
 - `ce437_wired_v3.py` — script dựng scene (chạy `blender --background --python-exit-code 1 --python ce437_wired_v3.py -- --out CE437_output_v3`), xem `README_CE437_WIRED_v3.md`.
 - `README_CE437_WIRED_v3.md` — mô tả linh kiện, net logic và cách chạy script.
 
-Lưu ý: README v3 ghi firmware chưa điều khiển TFT — đó là trạng thái trước bản vá 16-bit; firmware chính thức v2 (`../firmware/CE437_M3_CAN_DR_NoHall_WiFi_TFT_v2.zip`) đã tích hợp bản vá TFT, xem `../docs/EVIDENCE_BRINGUP_20261227.md`.
+Mặt kính TFT để trống trong mô hình, không phải ảnh của kit. Firmware [NoHall v2](../firmware/CE437_M3_CAN_DR_NoHall_WiFi_TFT_v2.zip) có driver FSMC 16-bit. Người thao tác xác nhận màn hình self-test hiện dải màu và chữ ngày 27/12/2026 sau khi sửa lệnh ghi 16-bit; HUD live chưa thử trên kit. Xem [biên bản bring-up](../docs/EVIDENCE_BRINGUP_20261227.md).
+
+Vỏ terminal vít của hai module CAN là chi tiết minh họa lịch sử, không phải header thật. Module thực dùng 6 chân 3V3/GND/CTX/CRX/CANH/CANL và điện trở 120 Ω (121) onboard ở mỗi đầu; không thêm điện trở ngoài. Dùng [hướng dẫn đấu dây](../docs/WIRING_GUIDE_M3.md) khi lắp. Để dựng đúng bản NoHall, chọn `--branch A`; nhánh Hall chỉ là phương án chưa thử.

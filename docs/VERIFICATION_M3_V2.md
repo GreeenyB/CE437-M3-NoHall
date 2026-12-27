@@ -2,6 +2,8 @@
 
 Môi trường: Windows, STM32CubeIDE 1.18.1 (ARM GCC 13.3.1, GNU Make 4.4.1), host GCC 14.2.0 (MSYS2 UCRT64), Python 3.13.7 + pyserial 3.5 + matplotlib 3.10.6 + numpy 2.2.6, Arduino CLI kèm Arduino IDE + ESP32 core 3.3.11, PowerPoint Office16.
 
+> Hồ sơ lịch sử của gói trước Wi-Fi/TFT. Với bản nạp NoHall Wi-Fi TFT v2, dùng [bảng build ngày 27/12](../firmware/source/CE437_M3_CAN_DR/docs/BUILD_VERIFICATION.md) và [ghi nhận bring-up](EVIDENCE_BRINGUP_20261227.md). Không cộng hai ma trận phiên bản.
+
 ## Nguồn nhận từ Dot
 
 - `CE437_M3_CAN_DR_v2.zip` (91.194 bytes), SHA-256 `6AC3126E4790D30ACA5A476057BB50FD05EEADDE8D58F9303A563FD75C4605FA`; giải nén gồm `CE437_M3_CAN_DR/` và `CE437_Bench_F407VE/` (55 file source/docs, không kèm binary).

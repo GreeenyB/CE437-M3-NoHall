@@ -1,4 +1,4 @@
-# CE437 web v5.1 · Atlas trạm đo / Sáng & tối
+# CE437 web v5.1.1 · Atlas trạm đo / Sáng & tối
 
 Bản cập nhật giữ Atlas v4: giấy lạnh, mực xanh-đen, chartreuse, Bricolage Grotesque / Be Vietnam Pro / JetBrains Mono, poster và bàn vẽ quỹ đạo. Trang HTML/CSS/JS tĩnh, không build step hay framework.
 
@@ -17,14 +17,14 @@ Font tự lưu trữ trong fonts/ (WOFF2, Latin mở rộng và tiếng Việt �
 WSS `wss://broker.hivemq.com:8884/mqtt`, topic `greenyb/ce437/23521100/telemetry`, schema `ce437.m3.v1`. Chỉ subscribe QoS0, không publish/lệnh, không nhận retained snapshot. Mỗi message một JSON object UTF-8; ví dụ minh họa, không phải phép đo:
 
 ```json
-{"schema":"ce437.m3.v1","src":"esp32","branch":"noHall","t_ms":123456,"seq":42,"mode":"OUTAGE","x_mm":5000,"y_mm":120,"yaw_mrad":20,"speed_mm_s":250,"enc_count":200,"gps_fix":false,"gps_age_ms":3200,"can_ok":true,"wheel_valid":true,"unc_cm":null,"flags":0}
+{"schema":"ce437.m3.v1","src":"esp32","branch":"noHall","t_ms":123456,"seq":42,"mode":"OUTAGE","x_mm":5000,"y_mm":120,"yaw_mrad":20,"speed_mm_s":250,"enc_count":200,"gps_fix":false,"gps_age_ms":3200,"can_ok":true,"wheel_valid":true,"unc_cm":null,"flags":163}
 ```
 
-Số nguyên: t_ms uint32, seq/flags uint8, x/y/count int32, yaw/v int16, gps_age_ms uint32; bool thực, không chuỗi. Trường tùy chọn thiếu/null hiển thị --; bỏ gói lỗi kiểu/range/schema. Mode WAIT_FIX/GPS_TRACK/OUTAGE/RECOVERY; branch noHall/Hall, nhận cả hall; uncertainty cm heuristic, firmware hiện gửi null. Không gửi vị trí GPS tuyệt đối/NMEA hoặc thông tin đăng nhập.
+Số nguyên: t_ms uint32, seq/flags uint8, x/y/count int32, yaw/v int16, gps_age_ms uint32; bool thực, không chuỗi. Envelope bắt buộc: schema, src=esp32, branch, t_ms, seq, can_ok và wheel_valid. Trường tùy chọn thiếu/null hiển thị --; bỏ gói lỗi kiểu/range/schema. Khi có mode hoặc can_ok=true phải có flags; không hiển thị x/y nếu chưa positioned, GPS hiển thị -- nếu flags vắng hoặc bit raw_fix mâu thuẫn, NO FIX không khẳng định từng có fix. Mode WAIT_FIX/GPS_TRACK/OUTAGE/RECOVERY; branch noHall/Hall, nhận cả hall; uncertainty cm heuristic, firmware hiện gửi null. Không gửi vị trí GPS tuyệt đối/NMEA hoặc thông tin đăng nhập.
 
 LIVE là nhận gói hợp lệ gần đây trên topic public, không chứng minh danh tính board hoặc số đo thực địa. OFFLINE khi chưa có gói, ngắt socket hoặc stale >5s; 8s chưa kết nối/CDN lỗi vẫn demo. ESP32 publisher TCP1883 không mã hóa/xác thực; WSS không bảo mật chặng ESP32→broker. Chỉ dùng tọa độ tương đối cho mô hình, không phát dữ liệu nhạy cảm.
 
-Tạm dừng chỉ đóng băng view, kiểm tra stale vẫn chạy; đặt lại chỉ sửa trace. Dữ liệu canvas DPR-aware, trục bằng tỉ lệ. Bảng và nhật ký hỗ trợ đọc không cần canvas. DEMO 201 mẫu tổng hợp: 0–2s WAIT_FIX/GPS_TRACK, 2–7s OUTAGE, 7s RECOVERY, đến 10s GPS_TRACK; tùy chọn 10/20s mất GPS; live hợp lệ ưu tiên xóa demo. Không phải log thực địa hoặc trace M2 đầy đủ. Stale UI 5s khác timeout CAN 200ms.
+Tạm dừng chỉ đóng băng view, kiểm tra stale vẫn chạy; đặt lại chỉ sửa trace. Dữ liệu canvas DPR-aware, trục bằng tỉ lệ. Bảng và nhật ký hỗ trợ đọc không cần canvas. DEMO 201 mẫu tổng hợp: 0–0,5 s WAIT_FIX rồi GPS_TRACK đến 2 s, 2–7s OUTAGE, 7s RECOVERY, đến 10s GPS_TRACK; tùy chọn 10/20s mất GPS; live hợp lệ ưu tiên xóa demo. Kịch bản web là hình minh họa bằng JavaScript (1 m/s sau mốc 0,5 s), không phải đầu ra core M2, không phải phép đo hoặc tốc độ danh định của M3. M3 NoHall mặc định có 20 cạnh/s × 25 mm/cạnh = 500 mm/s theo quy ước, không phải tốc độ xe đo được. Stale UI 5s khác timeout CAN 200ms.
 
 ## Đọc trạng thái đúng
 Tài liệu thử kit ngày 27/12 là nội dung tĩnh. Không dùng dữ liệu lịch sử để bật LIVE.
@@ -56,3 +56,11 @@ Bản v4 đã từng chạy **107 kiểm tra Chromium PASS** với viewport 375/
 INDEX tự cập nhật chương 00–06 theo vùng đang đọc, kể cả mục Nguồn / liên hệ ở cuối trang. Click hoặc Enter cập nhật `aria-current="location"` ngay; liên kết HTML/hash vẫn hoạt động, truy cập thẳng một chương và quay lại/tiến tới theo lịch sử vẫn đồng bộ. Cuộn tới đích êm khi hệ điều hành cho phép, không nhấp nháy qua chương trung gian; người dùng cuộn tay sẽ lấy lại quyền theo dõi vị trí. Tôn trọng reduced-motion. Theme, telemetry, diagram, font và nội dung kỹ thuật đều như v5. Dùng cache-buster `atlas-v5.1`.
 
 **QA v5.1:** 235 kiểm tra scrollspy PASS (7 mục, 375/768/1024/1440 ở cả theme sáng/tối, click/keyboard, scroll hai chiều, cuối trang, hash/history/deep link, smooth scroll không nháy mục, đối chiếu file ảnh/font). Chạy lại 134 kiểm tra v5 PASS (MQTT mock, DEMO/OFFLINE/LIVE, font, contrast, zoom, glow, theme). Không sửa byte ảnh/font, không deploy/publish broker.
+
+## Bản ứng viên v5.1.1
+
+- Parser yêu cầu đúng nguồn và envelope. Khi thiếu NavStatus, GPS hiển thị `--` thay vì kết luận mất fix; x/y chỉ hiển thị nếu có vị trí hợp lệ. Ví dụ JSON ở trên dùng flags=163 (có vị trí/hướng; raw_fix=false). Đây không phải cơ chế xác thực nguồn MQTT.
+- Sơ đồ hoạt động NoHall/Hall, mỗi bản sáng và tối, dùng “bất định có thể tăng”; chỉ số heuristic không bắt buộc tăng ở mọi bước. Sơ đồ khối, CSS và font giữ nguyên.
+- ZIP có một thư mục `ce437/`. Khi triển khai, tải JS và ảnh mới trước, sau cùng mới thay HTML. **Chỉ query của JS đổi thành `atlas-v5.1.1`**; CSS và ảnh vẫn dùng query `atlas-v5.1`. Revalidate HTML và xóa cache CDN cho **4 ảnh hoạt động** (kể cả URL có query); nếu client giữ bản cũ, tải lại bỏ qua cache. Đối chiếu cả hai theme trong dialog phóng to. Gói chưa được deploy trong lượt này.
+
+**Kiểm tra RC (28/12/2026):** Trên Chromium offline, cả hai theme ở 375/768/1024/1440 px: 134 kiểm tra hồi quy giao diện và 235 kiểm tra INDEX/tài nguyên đạt. Kiểm thử ngữ nghĩa độc lập: 29 ca đạt, gồm envelope, trường vắng, cờ GPS/vị trí/hướng và ví dụ README. Cả 8 fixture JSON sinh từ serializer C++ của firmware RC hiển thị đúng các trường đã kiểm; replay JavaScript 5/10/20 s đạt (191 điểm x/y hợp lệ từ 201 mẫu/cảnh). Đây là test mock, **không phát gói lên broker, không xác nhận đường truyền thật và không phải sai số thực địa**.

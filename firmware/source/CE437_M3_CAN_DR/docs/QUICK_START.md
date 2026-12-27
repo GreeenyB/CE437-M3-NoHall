@@ -12,8 +12,8 @@ Get-ChildItem out_replay
 
 Nếu `gcc` không có trên PATH, đặt thêm `$env:CC=$env:HOST_CC` cho runner replay. Build tạo `build/f407ve_tft/ce437_m3_f407ve.elf` và `.bin`, map, kích thước text/data/bss; source ZIP không kèm chúng. `py -3.13 tools/build_m3.py clean` chỉ xóa build/ cục bộ. GNU Make: `make PY=python all`. CubeIDE có thể import **Existing Projects** từ root như external Makefile; shell Python là entry đã kiểm. Không copy riêng stm32_nav_ecu vì còn dùng common/ cấp trên.
 
-- `firmware --mask-ms 10000 --mask-delay-ms 5000`: reset, đợi fix đầu rồi sau 5 giây mask 10 giây. Thay 5000 hoặc 20000 để test; mỗi lần build lại ghi đè ELF trong build/f407ve_tft. Không ngắt GPS thật, không nạp fake fix.
-- `firmware --local-origin`: lượt PWM giả lập trên bàn, tọa độ tương đối quy ước; không kết hợp mask. Đặt heading ban đầu, canh +X và giữ cố định cho tới khi có IMU + wheel. Khi reset, gốc mới. Không dùng số liệu này để nói đã có GPS.
+- `firmware --mask-ms 10000 --mask-delay-ms 5000`: reset, đợi fix đầu rồi sau 5 giây mask 10 giây. Để thử 5 s hoặc 20 s, đổi giá trị của --mask-ms thành 5000 hoặc 20000. Với ví dụ 10 s trên, ELF ở build/f407ve_tft_mask10000_delay5000; không ghi đè bản HUD mặc định. Không ngắt GPS thật, không nạp fake fix.
+- `firmware --local-origin`: lượt PWM giả lập trên bàn, tọa độ tương đối quy ước; ELF ở build/f407ve_tft_local; không kết hợp mask. Đặt heading ban đầu, canh +X và giữ cố định cho tới khi có IMU + wheel. Khi reset, gốc mới. Không dùng số liệu này để nói đã có GPS.
 - `firmware --loopback`: silent internal gửi/nhận thử 0x100 nội bộ và in `#LOOPBACK` trên PA2; không chứng minh CANH/CANL; ELF ở build/f407ve_loopback_tft. Trở về default normal để dùng ESP.
 
 **ESP32 — bản NoHall:** Arduino-ESP32 **3.3.11**, ESP32 Dev Module (classic WROOM). Mở `esp32_speed_ecu/esp32_speed_ecu.ino` trực tiếp bằng Arduino IDE; mặc định đã đặt `INPUT_MODE_HALL=0`, `ENABLE_OLED=0`. Không cần thư viện OLED. Với `WEB_ENABLE=1` mặc định, cần PubSubClient 2.8; thư viện WiFi đi kèm core. Không đổi dây nối. Dùng CLI nếu muốn:

@@ -14,7 +14,7 @@ document.documentElement.dataset.theme=initial;
 document.querySelector('meta[name="theme-color"]').content=initial==='dark'?'#101915':'#F2F3EE';
 </script>
 <link rel="preload" href="./fonts/BeVietnamPro-Regular.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/BricolageGrotesque-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./ce437.css?v=atlas-v5.1"><script id="mqtt-script" async src="https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js" integrity="sha384-Bi12oAdYr14AFkifhhBlMiJVpDvueq9uEXPV1B+vtGzvngGIdSIi/k4kDG+YDnyY" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="./ce437.js?v=atlas-v5.1"></script>
+<link rel="stylesheet" href="./ce437.css?v=atlas-v5.1"><script id="mqtt-script" async src="https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js" integrity="sha384-Bi12oAdYr14AFkifhhBlMiJVpDvueq9uEXPV1B+vtGzvngGIdSIi/k4kDG+YDnyY" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="./ce437.js?v=atlas-v5.1.1"></script>
 </head><body><a class="skip-link" href="#main">Đến nội dung</a>
 <header class="atlas-wrap frontmatter"><div class="edition-mark"><b>CE437</b><span>/ 2026</span></div><div class="edition-series">Bàn thử định vị<br><span>UIT · CE437.R11 · Tập M3</span></div><div class="mast-coord"><b>PHÒNG THỰC HÀNH / UIT</b><span>Hệ tọa độ phẳng cục bộ · không phát GPS thô</span></div><div class="mast-actions"><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" hidden>Chế độ tối <strong id="themeState" aria-hidden="true">Tắt</strong></button><a class="return-home" href="/">Về greenyb.cv <span aria-hidden="true">↗</span></a></div></header>
 <main id="main"><section class="atlas-wrap poster" aria-labelledby="project-title">
@@ -109,7 +109,7 @@ document.querySelector('meta[name="theme-color"]').content=initial==='dark'?'#10
   <div class="atlas-route-states"><h3>Máy trạng thái</h3><ol>
     <li><span>01</span><strong>WAIT_FIX</strong><p>Chưa có mốc GPS; chưa định vị.</p></li>
     <li><span>02</span><strong>GPS_TRACK</strong><p>Neo vị trí bằng fix hợp lệ; DR giữa các fix.</p></li>
-    <li><span>03</span><strong>OUTAGE</strong><p>GPS mất/quá hạn; DR, độ bất định tăng.</p></li>
+    <li><span>03</span><strong>OUTAGE</strong><p>GPS mất/quá hạn; DR, độ bất định có thể tăng.</p></li>
     <li><span>04</span><strong>RECOVERY</strong><p>Lưu pre_x/pre_y và innovation, cập nhật vị trí rồi về GPS_TRACK.</p></li>
   </ol></div>
   <div class="atlas-calc-spread">

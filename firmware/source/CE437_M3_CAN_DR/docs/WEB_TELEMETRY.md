@@ -41,7 +41,7 @@ Chạy tại thư mục gốc CE437_M3_CAN_DR; nếu Arduino CLI không trên PA
 | yaw_mrad | int16 0x201, chỉ khi nav còn mới và heading_ok; thiếu → null |
 | speed_mm_s | tốc độ wheel report local mm/s khi wheel_valid; nếu không hợp lệ → null; không phải tốc độ xe đo trong PWM |
 | enc_count | số đếm reportCount cục bộ; nếu wheel_valid=false → null |
-| gps_fix | bool bit raw_fix của status 0x201 còn mới; false nếu status thiếu/hết hạn. Phân biệt không biết với fix mất bằng can_ok/gps_age_ms; raw_fix không có nghĩa GPS được dùng neo |
+| gps_fix | bool bit raw_fix của status 0x201 còn mới; false nếu status thiếu/hết hạn. Dùng flags=null để nhận biết thiếu status; flags=0 là có status nhưng raw_fix=false. can_ok còn phụ thuộc 0x200 và gps_age_ms=null cũng có thể do byte tuổi bằng 255; raw_fix không có nghĩa GPS được dùng neo |
 | gps_age_ms | byte tuổi GPS × 100; byte 255 hoặc nav thiếu/hết hạn → null |
 | can_ok | bool, XY và NavStatus còn mới; không đồng nghĩa cùng timestep hoặc CAN xe thật |
 | wheel_valid | bool, PCNT đọc thành công; không xác nhận Hall/rig đã hiệu chuẩn |
@@ -64,8 +64,8 @@ Mất gói QoS 0 là hợp lệ. Website mất dữ liệu quá 5 s → OFFLINE,
 | Hotspot có Internet (2,4 GHz) | Serial #WEB đổi trạng thái Wi-Fi và MQTT; trang public nhận JSON hợp lệ, LIVE + branch noHall, cập nhật khoảng 2 Hz; lưu ảnh/trích log không chứa credentials. |
 | Tắt hotspot >5 s | Web OFFLINE; PCNT/TWAI và CSV vẫn tiếp diễn. Đo khoảng cách giữa timestamp, count, CAN counters để kiểm tra chu kỳ 20 Hz chứ không chỉ nhìn đèn. |
 | Bật lại hotspot | Worker thử lại theo backoff, web trở về LIVE khi có gói mới; không replay dữ liệu tồn đọng. |
-| CAN mất/reset | Gây pause/resume trên USB hoặc reset bo có kiểm soát; không tháo dây bus khi đang cấp điện. Web hiển thị stale/can_ok=false khi khung hết hạn; count phía STM32 được rebase khi nối lại, không nhảy quãng đường. |
-| GPS chưa fix | WAIT_FIX hoặc OUTAGE tùy có mốc trước hay chưa, GPS raw_fix false khi không fix; false cũng được dùng khi nav thiếu/hết hạn, xem can_ok/gps_age_ms; không điền giá trị vị trí chưa biết. |
+| CAN mất/reset | Gửi pause + LF để dừng riêng 0x100: STM32 báo wheel stale (flags bit 4) sau ≥200 ms; PCNT và chiều CAN về ESP vẫn có thể hoạt động, nên can_ok trên web có thể vẫn true. Gửi resume + LF để rebase, không bù xung đã bỏ lỡ. Kiểm tra mất chiều về riêng: khi 0x200 hoặc 0x201 hết hạn thì can_ok=false; không tháo dây lúc đang cấp điện. |
+| GPS chưa fix | WAIT_FIX hoặc OUTAGE tùy có mốc trước hay chưa, GPS raw_fix false khi không fix; false cũng được dùng khi nav thiếu/hết hạn, xem flags: null nếu chưa có NavStatus mới, không kết luận GPS mất fix; không điền giá trị vị trí chưa biết. |
 | WEB_ENABLE=0 | Build và nạp chế độ riêng nếu cần xác nhận offline; vẫn có PCNT/TWAI/CSV, không có MQTT. |
 | Chạy độc lập laptop | Chỉ sau khi xác nhận nguồn riêng đúng mức/đủ dòng cho từng bo, không cấp ngược ST-Link/USB, bus có GND chung; điện thoại hotspot và browser xem telemetry. Dây UART debug có thể bỏ nếu không thu log. |
 

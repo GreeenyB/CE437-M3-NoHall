@@ -15,7 +15,7 @@ P.add_argument('--out',type=Path,default=Path.cwd()/'CE437_output_v3')
 P.add_argument('--samples',type=int,default=64)
 P.add_argument('--scale',type=int,choices=range(1,101),metavar='1..100',default=100)
 P.add_argument('--no-render',action='store_true')
-P.add_argument('--hide-tft',action='store_true',help='Hide the fitted but inactive TFT shield to inspect JL-32 wiring')
+P.add_argument('--hide-tft',action='store_true',help='Hide the illustrated TFT shield to inspect JL-32 wiring')
 args=P.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 out=args.out.resolve()
 out.mkdir(parents=True,exist_ok=True)
@@ -59,7 +59,8 @@ def font(paths):
     for s in paths:
         if Path(s).is_file():
             try:
-                b=bpy.data.fonts.load(str(s),check_existing=True);b.pack();return b
+                b=bpy.data.fonts.load(str(s),check_existing=True);b.pack()
+                b.filepath='//packed-fonts/'+Path(s).name;return b
             except (OSError,RuntimeError):pass
     return None
 reg=font(['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf','C:/Windows/Fonts/arial.ttf','/System/Library/Fonts/Supplemental/Arial.ttf'])
@@ -355,7 +356,7 @@ for j in range(3):
 tag('STM32F407VET6','JL-32   /   ECU 01   /   NAVIGATION',fx-15,-40.1,50)
 
 
-# Fitted TFT shield, blank by design: accessory hardware only, not firmware control.
+# Fitted TFT shield: neutral glass is illustrative, not a capture of the running driver.
 C='TFT_ILI9341'
 tz=13.8; ty=fy-4.9
 # The panel size is a stylized depiction of the 3.2-inch product so the side headers
@@ -374,7 +375,7 @@ box('Shield SD mouth',fx+12.95,ty-25.1,tz-2.0,11.0,.22,1.03,'jl_header',C,.15)
 for sd in (-1,1):
     box('Shield seating spacer (unassigned)',fx+sd*22.0,ty-1.2,tz-3.1,3.1,38.1,4.7,'jl_header',C,.21)
 label('TFT ILI9341 3.2" (shield)',fx-14,-46.4,.10,3.35,'ink',C,'bold')
-label('Màn hình tắt; M3 chưa điều khiển',fx-14,-50.6,.10,2.58,'muted',C,'normal')
+label('Kit: self-test đạt; HUD chờ thử',fx-14,-50.6,.10,2.58,'muted',C,'normal')
 coll[C].hide_render=args.hide_tft
 coll[C].hide_viewport=args.hide_tft
 
@@ -693,7 +694,8 @@ sc.render.filepath='//'+basename+'.png'
 sc['Project']='CE437 M3 | JL-32 visual style based on the supplied photos; logical header positions, no hardware measurements.'
 sc['Units']='Geometry 1 BU = 1 mm. Power pads repeated on each board depict local fanout.'
 sc['Branch']=args.branch
-sc['TFT fitted illustration, inactive']=not args.hide_tft
+sc['TFT shield illustrated']=not args.hide_tft
+sc['TFT evidence']='FSMC16 self-test: operator-confirmed on 2026-12-27; live HUD on kit: not tested.'
 # Pin-to-pin connectivity audit: all named harness segments were built from the same coordinates as physical sockets.
 def pairs(m=None):return {frozenset((a,b)) for a,b,t,c,n in records if m is None or t==m}
 expected=[('GPS.TX','F.PB11'),('IMU.SCL','F.PB6'),('IMU.SDA','F.PB7'),('F.PA13','SWD.IO'),('F.PA14','SWD.CLK'),
@@ -716,9 +718,14 @@ assert (('H.OUT','E.32','HALL') in active)==(args.branch=='B')
 assert (('E.27','E.32','PWM') in active)==(args.branch=='A')
 manifest='CE437 M3 / Logical harness — scene '+args.branch+'\n'+'\n'.join(f'{a:12s} -> {b:12s}   {m:7s}  [{c}]' for a,b,m,c,_ in records)
 bpy.data.texts.new('CE437 • Netlist').write(manifest)
-bpy.data.texts.new('CE437 • Read me').write('Select Boards / Modules / Wires / Labels in Outliner. Default B includes Hall carrier + connections. Switch BOTH monitor & camera icons for Branch_B_Hall and Optional_Branch_A together, or regenerate using --branch A. GPIO27 → GPIO32 only in A. TFT_ILI9341 is visible by default as a physically fitted shield illustration; its glass is off and M3 does not yet control it. Hide with --hide-tft. Before real fitting verify shield pinout, header and pin conflicts with M3. ST-LINK/V2 CN3 logical SWD requires target VAPP sense, never power from the probe. Verify target IDC keying and pinout against UM1075 or use a verified breakout. Contacts are schematic; verify real board and power pins before wiring. A model is not evidence of measurement.')
+bpy.data.texts.new('CE437 • Read me').write('Select Boards / Modules / Wires / Labels in Outliner. Default B includes Hall carrier + connections. Switch BOTH monitor & camera icons for Branch_B_Hall and Optional_Branch_A together, or regenerate using --branch A. GPIO27 → GPIO32 only in A. TFT_ILI9341 is visible by default as a physically fitted shield illustration; the blank glass is illustrative, not a kit observation. Firmware v2 drives the shield over 16-bit FSMC. The operator confirmed the color-bar self-test on 2026-12-27 after the halfword-write fix; the live HUD has not been tested on the kit. Hide with --hide-tft. Before real fitting verify shield pinout, header and pin conflicts with M3. ST-LINK/V2 CN3 logical SWD requires target VAPP sense, never power from the probe. Verify target IDC keying and pinout against UM1075 or use a verified breakout. The two represented screw terminals are historical placeholders. The actual transceivers use 6-pin headers (3V3/GND/CTX/CRX/CANH/CANL) and onboard 120-ohm (121) termination; do not add external terminators. Contacts are schematic; verify real board and power pins before wiring. A model is not evidence of measurement.')
 for scr in bpy.data.screens:
     for a in scr.areas:
+        # A desktop file-browser workspace can retain a private Documents path
+        # even with self-contained, packed assets. Save only a portable path.
+        for sp in a.spaces:
+            if sp.type=='FILE_BROWSER' and sp.params is not None:
+                sp.params.directory=b'//'
         if a.type=='VIEW_3D':
             space=a.spaces.active;space.region_3d.view_perspective='CAMERA';space.clip_end=2000
             space.shading.type='SOLID';space.shading.color_type='MATERIAL'

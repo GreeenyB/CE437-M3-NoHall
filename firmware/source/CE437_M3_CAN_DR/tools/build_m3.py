@@ -38,6 +38,9 @@ def host():
 def firmware(a):
     profile = "f407ve_loopback" if a.loopback else "f407ve"
     if a.tft_f4ve: profile += "_tft_selftest" if a.tft_selftest else "_tft"
+    # Keep diagnostic binaries out of the release slot, even if built last.
+    if a.local_origin: profile += "_local"
+    if a.mask_ms: profile += f"_mask{a.mask_ms}_delay{a.mask_delay_ms}"
     out=OUT/profile;out.mkdir(exist_ok=True,parents=True)
     pre=os.environ.get("CROSS_COMPILE","arm-none-eabi-")
     cc=exe(pre+"gcc");run(cc,"--version")

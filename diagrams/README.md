@@ -1,5 +1,5 @@
 # CE437 M3 · Bộ sơ đồ NoHall / Hall
-**Thay thế bộ sơ đồ kiến trúc và hoạt động cũ.** Thư mục `diagrams/` chứa 4 sơ đồ × SVG, PDF vector và PNG trắng đen 3508 × 1973 px, 300 dpi. Khổ 297 × 167,06 mm (16:9). Các tệp SVG dùng Arial, có Liberation Sans dự phòng.
+Hai nhánh (NoHall, Hall) có sơ đồ kiến trúc và hoạt động, mỗi sơ đồ ở ba định dạng: SVG, PDF vector (297 × 167,06 mm, 16:9), PNG (3508 × 1973 px, 300 dpi). Sơ đồ sáng dùng mực đen trên nền trắng; riêng hai sơ đồ hoạt động có thêm bộ SVG/PDF/PNG nền tối, hậu tố `_dark`. SVG dùng Arial, dự phòng Liberation Sans.
 
 ## Dùng bản nào?
 - **noHall**: bản ưu tiên để thuyết trình. ESP32 tạo PWM 20 Hz, duty 50% trên GPIO27 → GPIO32/PCNT. 25 mm/xung là quy ước demo, không phải quãng đường đo.
@@ -7,15 +7,13 @@
 - `so_do_khoi`: thiết bị, bus, nguồn, hai đường hiển thị.
 - `so_do_hoat_dong`: khởi động → chu kỳ 50 ms → state machine → TFT / CSV / MQTT → web.
 
-## Chép vào DoAn và web
-1. Giải nén ZIP ở thư mục tạm. Sao lưu các hình cũ nếu báo cáo đã nộp đang dùng chúng.
-2. Chép nội dung thư mục `diagrams` vào `D:\UIT\CE437\DoAn\diagrams\`. Các phiên bản SVG/PDF/PNG mang cùng tên gốc, dùng PNG/PDF cho báo cáo; SVG chỉnh sửa được.
-3. Đối với web, chỉ chép bốn tệp PNG dưới đây vào **thư mục `ce437/assets/` của bản web**, cùng cấp với `ce437/index.html` thông qua `./assets/`. Không thêm một tầng `diagrams/` trong `assets/`. Gói web v3 có thể đã chứa sẵn bốn ảnh này.
-   - `ce437_M3_so_do_khoi_noHall.png`
-   - `ce437_M3_so_do_khoi_Hall.png`
-   - `ce437_M3_so_do_hoat_dong_noHall.png`
-   - `ce437_M3_so_do_hoat_dong_Hall.png`
-4. Giữ nguyên chữ hoa/thường khi đưa lên máy chủ Linux (`ce437_` viết thường, `M3`, `noHall` và `Hall` như trên). Kiểm cả hai công tắc nhánh và hai ảnh sau khi deploy. Không tự động sửa máy người dùng, không tự deploy.
+## Tệp dùng cho báo cáo và web
+1. Khi cập nhật thư mục `diagrams/`, giữ tiền tố **`CE437_`** viết hoa và đúng tên nhánh `noHall` / `Hall`. Bản sáng phù hợp để in; PDF giữ nét khi phóng to.
+2. Web dùng bộ **8 PNG** trong `web/assets/` của repo, hoặc `ce437/assets/` khi giải nén gói web. Tên tài sản web bắt đầu **`ce437_`** viết thường. Dùng các tệp đã đóng gói; không chép đè toàn bộ thư mục web bằng thư mục sơ đồ.
+3. Lượt RC chỉ thay nhóm `ce437_M3_so_do_hoat_dong_{noHall,Hall}{,_dark}.png`. Bốn ảnh kiến trúc sáng/tối giữ nguyên. Với trình duyệt/CDN đã lưu web v5.1, xóa cache bốn ảnh hoạt động khi triển khai rồi kiểm giao diện sáng/tối, nhánh A/B và hộp phóng to.
+
+## Thay đổi trong RC 28/12/2026
+Ô OUTAGE ghi **“DR; bất định có thể tăng.”** Giá trị là chỉ báo heuristic: cập nhật phụ thuộc quãng dịch chuyển, còn khi chuỗi dữ liệu không đủ tin cậy thì độ bất định có thể không xác định. Không hàm ý sai số luôn tăng theo thời gian hoặc đã được đo thực địa.
 
 ## Thay đổi so với các SVG đã giao trước
 - Bản trước ghi shield TFT “chưa có firmware điều khiển” và nhấn mạnh laptop/USB CSV. Bản này cập nhật TFT ILI9341 3,2 inch điều khiển qua FSMC 16-bit, cùng tuyến ESP32 Wi-Fi/MQTT TCP → broker → WSS/dashboard; CSV và ST-LINK là tùy chọn khi vận hành.
@@ -26,5 +24,4 @@
 - Nguồn USB 5V từng board; có thể dùng bộ nguồn hai ngõ độc lập về cổng cấp. Chỉ chung GND, không nối 3V3/5V giữa board. Mỗi module CAN 6 chân có 120 Ω onboard → tiêu chí ≈60 Ω giữa H–L khi tắt toàn bộ nguồn. Kiểm đúng module và jumper thực tế trước khi cấp điện.
 
 ## Phạm vi đối chiếu
-Đối chiếu bộ SVG đã giao trong cuộc trò chuyện với CAN_PROTOCOL.md, main.c, dr2d.c, tft_hud.c và WEB_TELEMETRY.md của firmware NoHall WiFi TFT v2. Bản v3 HUD thay phần trình bày không đổi giao thức. Không đọc hoặc sửa trực tiếp thư mục D: trên máy người dùng; nếu thư mục local đã có chỉnh riêng, so sánh trước khi thay. Bộ này chỉ thay sơ đồ, không thay firmware hoặc báo cáo đã chốt.
-
+Các mốc kỹ thuật đối chiếu với firmware v2: `CAN_PROTOCOL.md`, `main.c`, `dr2d.c`, `tft_hud.c` và `WEB_TELEMETRY.md`. Bản v3 HUD thay bố cục hiển thị, không đổi giao thức. Các sơ đồ mô tả thiết kế và ghi riêng kết quả bring-up do người thao tác báo lại; không thay cho log hoặc ảnh gốc từ kit.

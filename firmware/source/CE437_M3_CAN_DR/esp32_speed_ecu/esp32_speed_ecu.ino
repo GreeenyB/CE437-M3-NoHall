@@ -11,7 +11,7 @@
 #ifndef PWM_TEST_HZ
 #define PWM_TEST_HZ 20
 #endif
-// NoHall release: no OLED on ESP32. TFT shield is not driven by M3.
+// NoHall: no ESP32 OLED. The STM32 v2 drives its ILI9341 shield independently.
 #ifndef ENABLE_OLED
 #define ENABLE_OLED 0
 #endif

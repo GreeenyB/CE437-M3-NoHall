@@ -1,9 +1,9 @@
 # CE437 — Định vị khi GPS gián đoạn bằng hai ECU CAN
 
-Đồ án CE437 (Công nghệ IoT và ứng dụng) — UIT.
+Đồ án lớp CE437.R11 (Chuyên đề thiết kế hệ thống nhúng 1), Trường Đại học Công nghệ Thông tin, ĐHQG-HCM.
 
 - **Nhóm:** Trần Minh Nhật (23521100), Lê Nguyễn Thành Danh (23520241), Nguyễn Tiến Đạt (23520263) — lớp CE437.R11
-- **Dashboard:** https://greenyb.cv/ce437/ (public)
+- **Dashboard:** https://greenyb.cv/ce437/ (public; RC v5.1.1 chưa deploy)
 - **Nhánh firmware chính:** NoHall — ESP32 tự tạo xung PWM 20 Hz trên GPIO27, nối jumper sang GPIO32/PCNT, thay cho Hall + nam châm. `MM_PER_COUNT = 25` chỉ là quy ước demo (1 xung = 25 mm ảo), không phải hiệu chuẩn quãng đường.
 
 ## Ý tưởng
@@ -15,9 +15,9 @@ Hệ gồm hai ECU nói chuyện qua CAN classic 250 kbit/s (2× SN65HVD230):
 | ECU tốc độ | ESP32 DevKit classic | PCNT/đếm xung (PWM 20 Hz hoặc Hall), TWAI, Wi-Fi 2,4 GHz + MQTT, USB Serial |
 | ECU định vị | STM32F407VET6 (LQFP100, 512 KB) | GPS NEO-6M (USART3), MPU6050 (I2C1), DR2D, bxCAN, log UART, TFT ILI9341 3.2" (FSMC 16-bit) |
 
-Khung CAN: `0x100` WheelSpeed (ESP32 → STM32, 20 Hz), `0x200` Position và `0x201` NavStatus (STM32 → ESP32); dữ liệu bánh quá 200 ms bị coi là stale. State machine DR2D: `WAIT_FIX → GPS_TRACK → OUTAGE → RECOVERY`.
+Khung CAN: `0x100` WheelSpeed (ESP32 → STM32, 20 Hz), `0x200` Position và `0x201` NavStatus (STM32 → ESP32); dữ liệu bánh từ 200 ms bị coi là stale. Các trạng thái chính của DR2D: `WAIT_FIX → GPS_TRACK → OUTAGE → RECOVERY → GPS_TRACK` (khi fix dùng được tiếp tục).
 
-ESP32 gửi telemetry lên broker MQTT (`broker.hivemq.com`, topic `greenyb/ce437/23521100/telemetry`, schema `ce437.m3.v1`, ~2 Hz); web hiển thị trạng thái LIVE/OFFLINE/DEMO, có chế độ REPLAY để xem lại kịch bản mất GPS.
+ESP32 gửi telemetry lên broker MQTT (`broker.hivemq.com`, topic `greenyb/ce437/23521100/telemetry`, schema `ce437.m3.v1`, ~2 Hz); web hiển thị trạng thái LIVE/OFFLINE/DEMO, có chế độ REPLAY minh họa JavaScript cho kịch bản mất GPS; không phải replay trực tiếp log kit hoặc chạy lõi C.
 
 ## Cấu trúc repo
 
@@ -25,10 +25,14 @@ ESP32 gửi telemetry lên broker MQTT (`broker.hivemq.com`, topic `greenyb/ce43
 |---|---|
 | `bao-cao/` | Báo cáo DOCX + PDF, slide PPTX final |
 | `firmware/` | `CE437_M3_CAN_DR_NoHall_WiFi_TFT_v2.zip` (bản chính thức) và `source/` — source STM32/ESP32 kèm hướng dẫn build (`START_HERE_NOHALL.md`) |
-| `web/` | Nguồn dashboard v5.1: HTML/CSS/JS, font WOFF2 tự host, sơ đồ bản sáng/tối — xem `web/README_CE437_WEB.md` |
-| `diagrams/` | 4 sơ đồ (khối + hoạt động, NoHall + Hall) dạng SVG/PDF/PNG 300 dpi |
+| `web/` | Nguồn dashboard v5.1.1 (release candidate, chưa triển khai trong vòng này): HTML/CSS/JS, font WOFF2 tự host, sơ đồ bản sáng/tối — xem `web/README_CE437_WEB.md` |
+| `diagrams/` | 4 sơ đồ (khối + hoạt động, NoHall + Hall); SVG/PDF vector, PNG 300 dpi; 2 sơ đồ hoạt động có thêm bản tối |
 | `docs/` | Hướng dẫn nối dây, kiểm chứng M3, minh chứng bring-up kit 27/12/2026 |
-| `blender/` | Scene minh hoạ hệ thống (`CE437_M3_wired_{A,B}_v3.blend`, script và ảnh tham khảo gốc) |
+| `blender/` | Scene minh hoạ hệ thống (`CE437_M3_wired_{A,B}_v3.blend`, script dựng cảnh và hướng dẫn; hình minh họa không phải ảnh kit) |
+
+**Gói firmware RC (28/12):** 67 tệp nguồn/tài liệu, SHA-256 ZIP `2aa564924cd9ece7fe454cab1ca2240c022447f6dd1fb5f03584b09a6dd3176e`. Firmware vẫn là v2: không thay thuật toán, pin map hoặc máy trạng thái. Build thử mask/local-origin không ghi đè ELF dùng để nạp HUD. Trong vòng này không flash kit, không cập nhật web đang chạy.
+
+**Web RC v5.1.1:** SHA-256 gói triển khai `CE437_web_page_v5.1.1.zip` `0dcf6fcb0b7c9eb7e18e169426735717b30efc9fbcb1ae0cebc2aab182cf3256`; gói triển khai riêng đi kèm bộ RC, không nằm trong cây repo. Khi deploy, revalidate HTML và purge cache 4 PNG hoạt động đã cập nhật.
 
 ## Phần cứng & pin map (nhánh NoHall)
 
@@ -39,8 +43,8 @@ ESP32 gửi telemetry lên broker MQTT (`broker.hivemq.com`, topic `greenyb/ce43
 
 ## Kết quả đã kiểm chứng
 
-- Host tests: 237 check C + 12 test Python PASS; ARM GCC 13.3.1 build PASS 4 cấu hình; ESP32 Arduino core 3.3.11 build PASS 4 cấu hình (Hall/PWM × OLED on/off).
-- Bring-up kit thật 27/12/2026: nạp STM32 qua ST-Link và ESP32 qua COM5; PCNT/TWAI OK; CAN hai chiều; Wi-Fi/MQTT connected; web báo LIVE; TFT self-test PASS sau khi sửa ghi dữ liệu 16-bit qua FSMC. Log & lệnh: `docs/EVIDENCE_BRINGUP_20261227.md`.
+- **NoHall Wi-Fi TFT v2 (27/12)**: 237 kiểm tra C + 12 bài Python và hai cấu hình HUD mock PASS; ARM GCC 13.3.1: 3/3 (HUD thường, giữ self-test, tắt TFT). ESP32 Arduino core 3.3.11: đã build PWM + web, Hall + web, PWM tắt web; chỉ NoHall + web được nạp trong lượt 27/12. ARM 4 cấu hình và ESP32 Hall/PWM × OLED on/off là kết quả của bản 26/12, không phải ma trận TFT v2.
+- Bring-up kit thật 27/12/2026: nạp STM32 qua ST-Link và ESP32 qua COM5; PCNT/TWAI OK; CAN hai chiều; Wi-Fi/MQTT connected; web báo LIVE; TFT self-test PASS sau khi sửa ghi dữ liệu 16-bit qua FSMC. Ghi chép của người thao tác (không phải log thô đính kèm): `docs/EVIDENCE_BRINGUP_20261227.md`.
 - Chưa đo thực địa: GPS fix ngoài trời, hiệu chuẩn gyro, sai số DR so với mốc độc lập, HUD live trên TFT sau bản v2, timeout/phục hồi CAN — báo cáo ghi rõ "CHỜ ĐO THỰC TẾ".
 
 ## Chạy / build nhanh

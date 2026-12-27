@@ -41,21 +41,36 @@ function clear(keep=false){route=[];lastMode='';prevT=null;prevBranch=null;dirty
 const bounds={t_ms:[0,4294967295],seq:[0,255],x_mm:[-2147483648,2147483647],y_mm:[-2147483648,2147483647],yaw_mrad:[-32768,32767],speed_mm_s:[-32768,32767],enc_count:[-2147483648,2147483647],gps_age_ms:[0,4294967295],unc_cm:[0,1e8],flags:[0,255]};
 function decode(data){
 let raw;try{const s=typeof data==='string'?data:new TextDecoder().decode(data);if(s.length>16384)return null;raw=JSON.parse(s);}catch(e){return null;}
-if(!raw||Array.isArray(raw)||typeof raw!=='object'||raw.schema!=='ce437.m3.v1'||(raw.src!=null&&raw.src!=='esp32'))return null;
+if(!raw||Array.isArray(raw)||typeof raw!=='object'||raw.schema!=='ce437.m3.v1'||raw.src!=='esp32')return null;
 const out=Object.create(null);
 for(const [k,[a,b]] of Object.entries(bounds)){const v=raw[k];if(v==null)continue;if(!finite(v)||v<a||v>b||(k!=='unc_cm'&&!Number.isInteger(v)))return null;out[k]=v;}
 for(const k of ['gps_fix','can_ok','wheel_valid']){if(raw[k]==null)continue;if(typeof raw[k]!=='boolean')return null;out[k]=raw[k];}
 if(raw.mode!=null){if(!modes.includes(raw.mode))return null;out.mode=raw.mode;}
 if(raw.branch!=null){if(!['Hall','hall','noHall'].includes(raw.branch))return null;out.branch=raw.branch==='hall'?'Hall':raw.branch;}
-return Object.keys(out).length?out:null;
+// M3 always sends this envelope, even when the CAN peer is absent.
+if(!out.branch||!Number.isInteger(out.t_ms)||!Number.isInteger(out.seq)||
+   typeof out.can_ok!=='boolean'||typeof out.wheel_valid!=='boolean')return null;
+if(out.mode&&!Number.isInteger(out.flags))return null;
+if(out.can_ok&&!Number.isInteger(out.flags))return null;
+return out;
 }
 const explanation=['Chờ fix hợp lệ; chưa xác lập vị trí.','GPS neo vị trí.','GPS gián đoạn; tích phân xung và gyro.','GPS trở lại; hiệu chỉnh vị trí.'];
+// Live nav_flags are nullable: zero is a fresh byte, null/absent is not.
+function navBits(v,mask){return Number.isInteger(v?.flags)&&(v.flags&mask)===mask;}
+function positioned(v){return modes.includes(v?.mode)&&v.mode!=='WAIT_FIX'&&v.can_ok===true&&
+ (kind==='DEMO'||navBits(v,1))&&finite(v.x_mm)&&finite(v.y_mm);}
+function gpsReading(v){
+ if(typeof v?.gps_fix!=='boolean')return '--';
+ if(kind!=='DEMO'&&(!Number.isInteger(v.flags)||v.gps_fix!==navBits(v,4)))return '--';
+ // Raw-fix=false does not establish that the receiver previously had a fix.
+ return (v.gps_fix?'FIX':'NO FIX')+' · '+(finite(v.gps_age_ms)?f(v.gps_age_ms/1000,1)+' s':'--');
+}
 function receive(v){
 pending=v;if(paused)return;
 if((prevBranch&&v.branch&&prevBranch!==v.branch)||(finite(prevT)&&finite(v.t_ms)&&v.t_ms<prevT)){clear(true);log('Đồng bộ lại','Mốc thời gian hoặc nguồn đổi.',v.t_ms);}
 if(v.branch)prevBranch=v.branch;if(finite(v.t_ms))prevT=v.t_ms;p=v;
 if(v.mode&&v.mode!==lastMode){log(v.mode,explanation[modes.indexOf(v.mode)],v.t_ms);lastMode=v.mode;}
-if(v.mode!=='WAIT_FIX'&&v.can_ok!==false&&finite(v.x_mm)&&finite(v.y_mm)){route.push({x:v.x_mm/1000,y:v.y_mm/1000,m:v.mode||''});}
+if(positioned(v)){route.push({x:v.x_mm/1000,y:v.y_mm/1000,m:v.mode||''});}
 else if(route.length&&route[route.length-1]!==null)route.push(null);
 if(route.length>2000)route.shift();dirty=true;
 }
@@ -73,10 +88,10 @@ if(by('runReplay')){by('runReplay').textContent=kind==='DEMO'?(done?'Phát lại
 if(by('freezeView')){by('freezeView').textContent=paused?'Tiếp tục':'Tạm dừng';by('freezeView').setAttribute('aria-pressed',String(paused));}
 set('feedSource',kind==='LIVE'?'MQTT · public':kind==='DEMO'?'REPLAY · tổng hợp':'Chưa có gói');
 set('modeInterpret',v?.mode?explanation[modes.indexOf(v.mode)]:'Số liệu để trống khi chưa có mẫu hợp lệ.');
-set('readingMode',v?.mode||'--');set('readingSpeed',finite(v?.speed_mm_s)&&v?.wheel_valid!==false?f(v.speed_mm_s/10,1)+' cm/s':'--');set('readingYaw',finite(v?.yaw_mrad)?f(v.yaw_mrad*180/(Math.PI*1000),1)+'°':'--');
-const xy=v?.mode!=='WAIT_FIX'&&v?.can_ok!==false&&finite(v?.x_mm)&&finite(v?.y_mm)?f(v.x_mm/1000,2)+', '+f(v.y_mm/1000,2)+' m':'--';
-set('readingXY',xy);set('readingGPS',typeof v?.gps_fix==='boolean'?(v.gps_fix?'FIX':v.mode==='WAIT_FIX'?'NO FIX':'MẤT FIX')+' · '+(finite(v.gps_age_ms)?f(v.gps_age_ms/1000,1)+' s':'--'):'--');set('readingCAN',typeof v?.can_ok==='boolean'?(v.can_ok?'OK':'STALE'):'--');
-set('readingCount',v&&v.wheel_valid!==false?f(v.enc_count)+' / '+f(v.seq):'--');set('readingUncertainty',finite(v?.unc_cm)?f(v.unc_cm,1)+' cm':'--');set('readingInput',v?.branch==='noHall'?'PWM NoHall':v?.branch==='Hall'?'Hall':'--');
+set('readingMode',v?.mode||'--');set('readingSpeed',finite(v?.speed_mm_s)&&v?.wheel_valid===true?f(v.speed_mm_s/10,1)+' cm/s':'--');set('readingYaw',finite(v?.yaw_mrad)&&modes.includes(v?.mode)&&(kind==='DEMO'||navBits(v,2))?f(v.yaw_mrad*180/(Math.PI*1000),1)+'°':'--');
+const xy=positioned(v)?f(v.x_mm/1000,2)+', '+f(v.y_mm/1000,2)+' m':'--';
+set('readingXY',xy);set('readingGPS',gpsReading(v));set('readingCAN',typeof v?.can_ok==='boolean'?(v.can_ok?'OK':'STALE'):'--');
+set('readingCount',v?.wheel_valid===true?f(v.enc_count)+' / '+f(v.seq):'--');set('readingUncertainty',finite(v?.unc_cm)?f(v.unc_cm,1)+' cm':'--');set('readingInput',v?.branch==='noHall'?'PWM NoHall':v?.branch==='Hall'?'Hall':'--');
 const count=route.filter(Boolean).length;set('recordCount',count+' điểm');if(by('chartEmpty'))by('chartEmpty').hidden=count>0;
 set('chartEmptyTitle',kind==='DEMO'?'Chờ fix mô phỏng':kind==='LIVE'?'Chưa xác lập vị trí':'Chưa có quỹ đạo');set('chartEmptyHint',kind==='DEMO'?'Kịch bản đang chạy.':kind==='LIVE'?'Chờ vị trí hợp lệ từ ECU.':'Chạy demo hoặc bật ECU ESP32.');
 set('canvasDescription',kind+' | '+count+' điểm | x/y '+xy+' | mode '+(v?.mode||'--')+'.');

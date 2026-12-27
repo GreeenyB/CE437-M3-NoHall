@@ -1,12 +1,23 @@
-# CE437 – Hướng dẫn nối dây M3 (đã chốt với Dot 25/12/2026)
+# CE437 – Nối dây M3: cấu hình NoHall dùng trên bàn và kế hoạch Hall ban đầu
 
-Kiến trúc B: **ESP32 = ECU tốc độ bánh xe**, **STM32F407VET6 = ECU định vị**.
+**Phân vai:** ESP32 xử lý nguồn xung (tốc độ quy ước ở nhánh NoHall); STM32F407VET6 xử lý định vị. Vai trò hai ECU không đổi khi chọn A/PWM hoặc B/Hall.
 Hai board nói chuyện với nhau bằng **CAN classic 250 kbit/s** qua 2 module **SN65HVD230**.
 M1 (`CE437_Bench`) và M2 (`CE437_M2_DR`) giữ nguyên; phần tích hợp làm ở project mới `CE437_M3_CAN_DR`.
 
 > Lưu ý: pin map dưới đây đúng theo datasheet STM32F407VET6 (LQFP100, 512 KB Flash) và ESP32-WROOM DevKit, nhưng **phải xem bo thật** xem các chân có được đưa ra header, nguồn/jumper thế nào. Nếu bo khác hoặc thiếu chân, dừng lại và chỉnh pin map trước khi cấp nguồn.
 
-## 1. Sơ đồ khối
+## Cấu hình để nạp hiện tại: NoHall Wi-Fi TFT v2 (27/12)
+
+Các mục 1–13 bên dưới lưu kế hoạch Hall ban đầu; chúng không phải danh sách phần cứng đã đo hay cấu hình mặc định để nạp. Dùng [bảng nối dây NoHall](../firmware/source/START_HERE_NOHALL.md) và [hướng dẫn TFT FSMC](../firmware/source/CE437_M3_CAN_DR/docs/TFT_F4VE.md). Không thêm dây theo kế hoạch Hall/OLED vào kit NoHall.
+
+- ESP32: jumper PWM GPIO27 → GPIO32 PCNT; TWAI TX25/RX26. Không Hall, nam châm, OLED hay rig. Wi-Fi dùng radio nội bộ.
+- STM32: GPS TX → PB11; MPU SCL PB6/SDA PB7; CAN PB9 TX/PB8 RX; PA2 TX → RXD bộ log; SWD PA13/PA14; NRST tùy chọn, VAPP/VTref chỉ sense.
+- Shield ILI9341: PD4/RD, PD5/WR, PD7/CS, PD13/A18; D2/D3 của bus LCD ở PD0/PD1. Không gán lại PD0/PD1 cho CAN.
+- Hai SN65HVD230 6 chân: VCC 3V3 của từng board, CTX ← MCU_TX, CRX → MCU_RX. CANH ↔ CANH, CANL ↔ CANL. Mỗi module có 120 Ω (121); không lắp thêm. Khoảng 60 Ω H–L là **tiêu chí khi ngắt toàn bộ nguồn**, không phải phép đo đã báo cáo.
+- Hai bo cấp nguồn USB qua cổng thích hợp, chung GND; không nối hai đường 3V3 hoặc 5V với nhau. Nếu VTref thấp bất thường, dùng đồng hồ đo VCC tại mỗi module CAN dưới tải trước khi nạp; đối chiếu [SN65HVD230 của TI](https://www.ti.com/product/SN65HVD230) 3,0–3,6 V. Không dùng probe cấp nguồn.
+- TFT: self-test màu/chữ đã được người thao tác xác nhận. HUD thường, thời gian vẽ, GPS fix ngoài trời và sai số DR thực địa **CHỜ ĐO THỰC TẾ**.
+
+## 1. Sơ đồ khối (kế hoạch lịch sử nhánh Hall)
 
 ```
 Hall + nam châm trên bánh xe
@@ -70,7 +81,7 @@ Không cần mua thêm: STM32 thứ hai, TFT ILI9341 (để lại), motor driver
 | PC6 / PC7 | **Không nối Hall** trong hệ thống B | Giữ cho M1 bench riêng (TIM3 CH1/CH2) |
 
 Chân F407 **không dùng**:
-- **PD0/PD1 có trên LQFP100** nhưng không dùng (giữ CAN1 ở PB8/PB9 cho đúng sơ đồ đã chốt).
+- **PD0/PD1 có trên LQFP100**; không dùng cho CAN (CAN1 ở PB8/PB9). Trên bản TFT hiện tại hai chân này dành cho FSMC_D2/D3.
 - **PA11/PA12** là CAN1 thay thế nhưng trùng USB FS, tránh dùng.
 - PA13/PA14 dành cho SWD.
 - Không đưa 5 V trực tiếp vào GPIO.
@@ -145,8 +156,8 @@ Trả lời câu hỏi của thầy về "engine có Hall + magnet":
 1. Rút USB hai board, ST-Link, USB-UART và mọi nguồn ngoài.
 2. Xác nhận model board, chân header, chiều chân module; chụp ảnh (xem mục 10). Không cắm theo màu dây.
 3. Nối mass/GND chung trước; nối VCC từng module đúng nguồn; nối tín hiệu (GPS, IMU, Hall, USB-UART, SWD).
-4. Nối D/R giữa mỗi transceiver và MCU; nối CANH–CANL giữa hai transceiver (dây xoắn).
-5. Kiểm tra/đấu điện trở kết thúc 120 Ω mỗi đầu.
+4. Nối D/R giữa mỗi transceiver và MCU; nối CANH ↔ CANH và CANL ↔ CANL giữa hai transceiver (dây xoắn); không đấu chéo H/L.
+5. Kiểm tra hai điện trở kết thúc có sẵn mã 121 trên hai module thực; mỗi đầu chỉ một điện trở 120 Ω, không thêm điện trở ngoài.
 6. Kiểm tra jumper nguồn, **BOOT0 = 0**, kiểu chân SWD/VTref.
 7. Đo kiểm tra (mục 9) rồi mới cấp nguồn từng board riêng để kiểm tra rail; sau đó tắt nguồn, nối đủ bus CAN + GND, rồi cấp cả hai.
 
@@ -202,7 +213,7 @@ Thứ tự test:
 
 Nếu bất kỳ điểm nào chưa rõ, dừng đấu dây để xác minh trước.
 
-## 13. Bonus: màn hình OLED trên ESP32 (theo phần cứng SmartT)
+## 13. Phụ lục lịch sử: phương án OLED (không lắp, không bật trong bản NoHall TFT)
 
 Người dùng có sẵn ESP32 Dev Module + màn OLED 7 chân SPI 128×64 (SSD1306) dùng trong repo SmartT (`GreeenyB/SmartT`) với thư viện Adafruit_SSD1306 + Adafruit_GFX.
 
@@ -218,5 +229,5 @@ Người dùng có sẵn ESP32 Dev Module + màn OLED 7 chân SPI 128×64 (SSD13
 
 - Không trùng TWAI (GPIO25/26), Hall (GPIO32), encoder B (GPIO33), PWM giả lập (GPIO27).
 - Màn hiển thị trạng thái M3: mode, LINK/NO CAN, số xung/tốc độ, x/y, yaw, GPS/CAN. Không có dữ liệu thì hiện `NO LINK`/`--`, không bịa số 0.
-- Trong firmware ESP32 bật/tắt bằng define `ENABLE_OLED` (mặc định 1 theo kế hoạch; nếu không gắn màn hoặc thiếu thư viện đặt 0). Nếu `display.begin()` thất bại thì cảnh báo Serial và firmware vẫn chạy.
+- Trong firmware ESP32 bật/tắt bằng define `ENABLE_OLED` (mặc định 1 trong kế hoạch cũ; bản NoHall Wi-Fi TFT hiện tại đặt 0). Nếu `display.begin()` thất bại thì cảnh báo Serial và firmware vẫn chạy.
 - Đây là tính năng bonus, không thay đổi kiến trúc CAN/DR. Trong báo cáo/slide ghi rõ nguồn cảm hứng từ SmartT.

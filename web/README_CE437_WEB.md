@@ -57,10 +57,10 @@ INDEX tự cập nhật chương 00–06 theo vùng đang đọc, kể cả mụ
 
 **QA v5.1:** 235 kiểm tra scrollspy PASS (7 mục, 375/768/1024/1440 ở cả theme sáng/tối, click/keyboard, scroll hai chiều, cuối trang, hash/history/deep link, smooth scroll không nháy mục, đối chiếu file ảnh/font). Chạy lại 134 kiểm tra v5 PASS (MQTT mock, DEMO/OFFLINE/LIVE, font, contrast, zoom, glow, theme). Không sửa byte ảnh/font, không deploy/publish broker.
 
-## Bản ứng viên v5.1.1
+## Bản v5.1.1
 
 - Parser yêu cầu đúng nguồn và envelope. Khi thiếu NavStatus, GPS hiển thị `--` thay vì kết luận mất fix; x/y chỉ hiển thị nếu có vị trí hợp lệ. Ví dụ JSON ở trên dùng flags=163 (có vị trí/hướng; raw_fix=false). Đây không phải cơ chế xác thực nguồn MQTT.
 - Sơ đồ hoạt động NoHall/Hall, mỗi bản sáng và tối, dùng “bất định có thể tăng”; chỉ số heuristic không bắt buộc tăng ở mọi bước. Sơ đồ khối, CSS và font giữ nguyên.
-- ZIP có một thư mục `ce437/`. Khi triển khai, tải JS và ảnh mới trước, sau cùng mới thay HTML. **Chỉ query của JS đổi thành `atlas-v5.1.1`**; CSS và ảnh vẫn dùng query `atlas-v5.1`. Revalidate HTML và xóa cache CDN cho **4 ảnh hoạt động** (kể cả URL có query); nếu client giữ bản cũ, tải lại bỏ qua cache. Đối chiếu cả hai theme trong dialog phóng to. Gói chưa được deploy trong lượt này.
+- ZIP có một thư mục `ce437/`. Khi triển khai, tải JS và ảnh mới trước, sau cùng mới thay HTML. Sau tích hợp RC, commit `d2238a1` bổ sung query `atlas-v5.1.1` cho hai ảnh hoạt động NoHall ban đầu (sáng/tối) và tất cả ảnh sơ đồ được JS chọn khi đổi nhánh/theme hoặc zoom. CSS và ảnh khối ban đầu trong HTML giữ `atlas-v5.1`; ảnh khối không đổi nội dung. v5.1.1 đã triển khai; gói ZIP RC trước cache-bump vẫn là bản lịch sử. Khi cập nhật sau này, revalidate HTML và kiểm cả hai theme trong hộp phóng to.
 
 **Kiểm tra RC (28/12/2026):** Trên Chromium offline, cả hai theme ở 375/768/1024/1440 px: 134 kiểm tra hồi quy giao diện và 235 kiểm tra INDEX/tài nguyên đạt. Kiểm thử ngữ nghĩa độc lập: 29 ca đạt, gồm envelope, trường vắng, cờ GPS/vị trí/hướng và ví dụ README. Cả 8 fixture JSON sinh từ serializer C++ của firmware RC hiển thị đúng các trường đã kiểm; replay JavaScript 5/10/20 s đạt (191 điểm x/y hợp lệ từ 201 mẫu/cảnh). Đây là test mock, **không phát gói lên broker, không xác nhận đường truyền thật và không phải sai số thực địa**.

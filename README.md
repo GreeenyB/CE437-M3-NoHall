@@ -3,7 +3,7 @@
 Đồ án lớp CE437.R11 (Chuyên đề thiết kế hệ thống nhúng 1), Trường Đại học Công nghệ Thông tin, ĐHQG-HCM.
 
 - **Nhóm:** Trần Minh Nhật (23521100), Lê Nguyễn Thành Danh (23520241), Nguyễn Tiến Đạt (23520263) — lớp CE437.R11
-- **Dashboard:** https://greenyb.cv/ce437/ (public; RC v5.1.1 chưa deploy)
+- **Dashboard:** https://greenyb.cv/ce437/ (public; v5.1.1 đã triển khai)
 - **Nhánh firmware chính:** NoHall — ESP32 tự tạo xung PWM 20 Hz trên GPIO27, nối jumper sang GPIO32/PCNT, thay cho Hall + nam châm. `MM_PER_COUNT = 25` chỉ là quy ước demo (1 xung = 25 mm ảo), không phải hiệu chuẩn quãng đường.
 
 ## Ý tưởng
@@ -25,14 +25,14 @@ ESP32 gửi telemetry lên broker MQTT (`broker.hivemq.com`, topic `greenyb/ce43
 |---|---|
 | `bao-cao/` | Báo cáo DOCX + PDF, slide PPTX final |
 | `firmware/` | `CE437_M3_CAN_DR_NoHall_WiFi_TFT_v2.zip` (bản chính thức) và `source/` — source STM32/ESP32 kèm hướng dẫn build (`START_HERE_NOHALL.md`) |
-| `web/` | Nguồn dashboard v5.1.1 (release candidate, chưa triển khai trong vòng này): HTML/CSS/JS, font WOFF2 tự host, sơ đồ bản sáng/tối — xem `web/README_CE437_WEB.md` |
+| `web/` | Nguồn dashboard v5.1.1 (đã triển khai; cache-bump ở commit `d2238a1`): HTML/CSS/JS, font WOFF2 tự host, sơ đồ bản sáng/tối — xem `web/README_CE437_WEB.md` |
 | `diagrams/` | 4 sơ đồ (khối + hoạt động, NoHall + Hall); SVG/PDF vector, PNG 300 dpi; 2 sơ đồ hoạt động có thêm bản tối |
 | `docs/` | Hướng dẫn nối dây, kiểm chứng M3, minh chứng bring-up kit 27/12/2026 |
 | `blender/` | Scene minh hoạ hệ thống (`CE437_M3_wired_{A,B}_v3.blend`, script dựng cảnh và hướng dẫn; hình minh họa không phải ảnh kit) |
 
-**Gói firmware RC (28/12):** 67 tệp nguồn/tài liệu, SHA-256 ZIP `2aa564924cd9ece7fe454cab1ca2240c022447f6dd1fb5f03584b09a6dd3176e`. Firmware vẫn là v2: không thay thuật toán, pin map hoặc máy trạng thái. Build thử mask/local-origin không ghi đè ELF dùng để nạp HUD. Trong vòng này không flash kit, không cập nhật web đang chạy.
+**Gói firmware RC (28/12):** 67 tệp nguồn/tài liệu, SHA-256 ZIP `2aa564924cd9ece7fe454cab1ca2240c022447f6dd1fb5f03584b09a6dd3176e`. Firmware vẫn là v2: không thay thuật toán, pin map hoặc máy trạng thái. Build thử mask/local-origin không ghi đè ELF dùng để nạp HUD. Trong lượt đóng gói RC chưa flash kit; nhóm đã triển khai web v5.1.1 sau đó.
 
-**Web RC v5.1.1:** SHA-256 gói triển khai `CE437_web_page_v5.1.1.zip` `0dcf6fcb0b7c9eb7e18e169426735717b30efc9fbcb1ae0cebc2aab182cf3256`; gói triển khai riêng đi kèm bộ RC, không nằm trong cây repo. Khi deploy, revalidate HTML và purge cache 4 PNG hoạt động đã cập nhật.
+**Gói web RC v5.1.1 tại commit `8391c5b` (trước cache-bump):** SHA-256 gói triển khai `CE437_web_page_v5.1.1.zip` `0dcf6fcb0b7c9eb7e18e169426735717b30efc9fbcb1ae0cebc2aab182cf3256`; gói triển khai riêng đi kèm bộ RC, không nằm trong cây repo. Bản triển khai hiện tại có hai thay đổi query trong `web/index.html` và `web/ce437.js` ở commit `d2238a1`; gói ZIP RC lịch sử giữ nguyên hash trên. CSS và PNG không đổi byte trong commit cache-bump.
 
 ## Phần cứng & pin map (nhánh NoHall)
 

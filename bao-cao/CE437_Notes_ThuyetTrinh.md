@@ -42,11 +42,11 @@ Trước khi ghép hai ECU, nhóm em đã thử riêng lõi M2 trên một tệp
 
 ## Slide 11: Giới hạn nghiên cứu
 
-Điểm cần lưu ý là bộ thử này chưa có xe, bánh hay cơ cấu đo quãng đường, nên 25 mm mỗi xung mới là giả thiết của demo. CAN cũng là giao thức do nhóm em tự định nghĩa, chưa đọc ECU ô tô. Trong lần thử trên kit, GPS trong nhà chưa có fix, gyro chưa đo sai số góc và màn TFT mới được xác nhận ở chế độ self-test. Nếu đề bài yêu cầu bắt buộc Hall và nam châm, nhóm em cần thầy chấp thuận phương án PWM thay thế.
+Điểm cần lưu ý là bộ thử này chưa có xe, bánh hay cơ cấu đo quãng đường, nên 25 mm mỗi xung mới là giả thiết của demo. CAN là chuẩn giao tiếp có sẵn. Nhóm em tự quy định mã và nội dung bản tin, chưa đọc dữ liệu ECU ô tô. Trong lần thử trên kit, GPS trong nhà chưa có fix, gyro chưa đo sai số góc và màn TFT mới được xác nhận ở chế độ self-test. Nếu đề bài yêu cầu bắt buộc Hall và nam châm, nhóm em cần thầy chấp thuận phương án PWM thay thế.
 
 ## Slide 12: Kết luận phần chính
 
-Tóm lại, nhóm em đã kết nối hai ECU qua CAN, đưa dữ liệu lên web và kiểm tra được chế độ tự kiểm tra TFT. Replay trên máy tính cũng cho thấy DR2D giảm sai số so với giữ nguyên fix cuối trong các ca đã thử. Việc cần làm tiếp là đo GPS ngoài trời, kiểm tra HUD live và đánh giá sai số bằng quãng đường tham chiếu.
+Tóm lại, nhóm em đã kết nối hai ECU qua CAN, đưa dữ liệu lên web và kiểm tra được chế độ tự kiểm tra TFT. Replay trên máy tính cũng cho thấy DR2D giảm sai số so với giữ nguyên fix cuối trong các ca đã thử. Ở thời điểm chốt kết quả này, nhóm em còn cần đo GPS ngoài trời, kiểm tra HUD live và đối chiếu vị trí ước lượng với các mốc tọa độ đã biết.
 
 ## Slide 13 · Phụ lục A: Đấu nối và nguồn
 

@@ -1,16 +1,11 @@
-// Explicit board-only profile. No autodetection, reads, or external RESET/BL control.
-// References: ST RM0090 FSMC/GPIO sections, ILI9341 controller datasheet (DBI
-// 16-bit 8080-I, MADCTL, COLMOD, SWRESET, SLPOUT, DISPON), and the three-sheet
-// STM32_F4VE_V2.0 board schematic (2016-01-05). This is not a JL-32 profile.
-// Init command/settling sequence adapted from user-provided SmartT_V2_2_GrandFinal
-// lcd.c LCD_Init and lcd_bus.c (confirmed by user on same kit); implemented
-// as independent cooperative phases here, not blocking HAL_Delay calls.
+// STM32_F4VE V2.0 J1 + ILI9341 (16-bit DBI, landscape) on FSMC NE1.
+// Pinout/timing per ST RM0090, ILI9341 datasheet and F4VE V2.0 schematic;
+// init sequence adapted from SmartT_V2_2_GrandFinal (lcd.c/lcd_bus.c).
 #include "tft_f4ve.h"
 #if !defined(CE437_TFT_PROFILE_F4VE_V2_J1) || CE437_TFT_PROFILE_F4VE_V2_J1 != 1
 #error "TFT driver requires explicit CE437_TFT_PROFILE_F4VE_V2_J1=1"
 #endif
-/* Narrow test seams: firmware uses real volatile halfword stores; host test
-   links the unchanged driver/renderer to an observable register and bus sink. */
+/* Test seams: host trace test redirects the MMIO macros to a bus sink. */
 #if defined(CE437_TFT_TRACE_TEST) && CE437_TFT_TRACE_TEST
 extern volatile uint32_t *tft_test_reg32(uintptr_t address);
 extern void tft_test_write16(uintptr_t address, uint16_t value);
@@ -39,7 +34,7 @@ static void pin_af12(uint32_t base,unsigned pin) {
     // Configure AFR/type/speed/pulls before switching MODER.
     REG32(af_reg)=(REG32(af_reg)&~(15u<<af_shift))|(12u<<af_shift);
     REG32(base+0x04u)&=~(1u<<pin); // push-pull
-    REG32(base+0x08u)=(REG32(base+0x08u)&~pair)|(3u<<shift); // very high speed, matching the kit-confirmed screen tester
+    REG32(base+0x08u)=(REG32(base+0x08u)&~pair)|(3u<<shift); // very high speed
     REG32(base+0x0Cu)&=~pair; // no internal pull
     REG32(base)=(REG32(base)&~pair)|(2u<<shift); // alternate function
 }
@@ -49,33 +44,24 @@ static void init_bus(void) {
     (void)RCC_AHB1ENR;
     RCC_AHB3ENR |= 1u;
     (void)RCC_AHB3ENR;
-    // Nonmultiplexed SRAM-style asynchronous memory access on NE1.
-    // Disable Bank 1 region before pin/config changes. Reset-reserved bits
-    // preserved; configure functional BCR bits explicitly.
+    // Async SRAM on NE1: disable bank, configure pins, then BCR/BTR.
     FSMC_BCR1 &= ~1u;
-    // Data bus mapping in STM32_F4VE_V2.0 J1 schematic:
-    // D0 PD14,D1 PD15,D2 PD0,D3 PD1,D4..D12 PE7..PE15,D13 PD8,D14 PD9,D15 PD10.
+    // D0 PD14, D1 PD15, D2 PD0, D3 PD1, D4-D12 PE7-PE15, D13 PD8, D14 PD9, D15 PD10.
     static const uint8_t pd_data[]={14,15,0,1,8,9,10};
     for(unsigned i=0;i<sizeof pd_data;++i) pin_af12(PORT_D,pd_data[i]);
     for(unsigned p=7;p<=15;++p) pin_af12(PORT_E,p);
     // D/C on A18 PD13, RD/WR PD4/PD5, CS on NE1 PD7 enabled last.
     pin_af12(PORT_D,13);pin_af12(PORT_D,4);pin_af12(PORT_D,5);pin_af12(PORT_D,7);
-    // Match CE437_SCREEN_TEST physically confirmed 14/14 by owner 28/12:
-    // asynchronous SRAM, WREN, MWID16, no wait/burst/extended timing.
+    // async SRAM, WREN, MWID16, no wait/burst/extended timing
     FSMC_BCR1 = 0x00001090u;
-    // HCLK HSI16 (unchanged); exact tested BTR raw 0x0FF009F5:
-    // ADDSET 5, ADDHLD 15, DATAST 9, BUSTURN 0, ACCMOD A.
-    // Synchronous CLKDIV/DATLAT fields retained as 15/15, inactive here.
+    // BTR raw 0x0FF009F5: ADDSET 5, ADDHLD 15, DATAST 9, BUSTURN 0 (HSI16).
     FSMC_BTR1 = 5u|(15u<<4)|(9u<<8)|(0u<<16)|(15u<<20)|(15u<<24);
     FSMC_BCR1 |= 1u;
     (void)FSMC_BCR1;
     // PB1 (BL), NRST, touch interface are deliberately not configured.
 }
-/* Corrected 28/12: each LCD command/parameter is a separate 16-bit bus write.
-   ILI9341 CASET/PASET have FOUR byte parameters (start_H, start_L, end_H,
-   end_L), each carried in D7:D0 of its own halfword transfer, as SmartT
-   and the physically passed CE437_SCREEN_TEST do. A pixel RGB565, however,
-   uses one full 16-bit halfword. Never combine a coordinate into one write. */
+/* CASET/PASET take 4 byte parameters per axis (start_H, start_L, end_H, end_L),
+   each in its own 16-bit write; one RGB565 pixel is one 16-bit write. */
 static void cmd(uint8_t v){WRITE16(LCD_CMD,v);}
 static void dat(uint8_t v){WRITE16(LCD_DATA,v);}
 static void reg1(uint8_t c,uint8_t v){cmd(c);dat(v);}
@@ -91,11 +77,11 @@ bool tft_poll(uint32_t now_ms) {
         break;
     case RESET_WAIT:
         if(elapsed(now_ms,150u)) {
-            // Start from controller reset defaults; avoid undocumented panel-specific analog settings.
+            // controller defaults, no panel-specific analog tweaks
             cmd(0x28);               // display off while configuring
-            reg1(0x3A,0x55);         // RGB565 DBI/DPI: one 16-bit memory transfer per pixel
-            reg1(0x36,0x28);         // MV=1 swaps axes for landscape; BGR=1 (verify shield colors)
-            cmd(0x11);               // sleep out, allow 150ms as in user-confirmed driver
+            reg1(0x3A,0x55);         // RGB565, 16-bit/pixel
+            reg1(0x36,0x28);         // landscape (MV=1), BGR
+            cmd(0x11);               // sleep out, wait 150ms
             phase=SLEEP_WAIT;phase_start=now_ms;
         }
         break;

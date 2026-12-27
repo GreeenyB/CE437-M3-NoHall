@@ -1,15 +1,12 @@
-/* HOST ONLY: stdin/stdout adapter to the *same M2 C core* as STM32 M3.
- * Private, generated integer input lines, no firmware hardware or NMEA parser.
- * Columns: seq,t_ms,enc_count,gz_mdps,lat_e7,lon_e7,gps_age_ms,mask.
- */
+/* Host replay adapter for the same dr2d.c as the STM32.
+ * Input: seq,t_ms,enc_count,gz_mdps,lat_e7,lon_e7,gps_age_ms,mask */
 #include "dr2d.h"
 #include <inttypes.h>
 #include <stdio.h>
 
 int main(void) {
     DrConfig cfg = dr_config_defaults();
-    /* Known synthetic heading; intentionally introduce a +1% wheel scale error.
-       Physical calibration must be measured independently. */
+    /* Synthetic heading; +1% wheel scale error, no bias calibration. */
     cfg.meters_per_count = 0.02525;
     cfg.bias_dps = 0;
     cfg.heading0_deg = 0;

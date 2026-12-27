@@ -26,15 +26,13 @@ def host():
         run(cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-I"+str(NAV/"include"),
             "-I"+str(ROOT/"common"), *sources, ROOT/"tests"/("test_"+unit+".c"), "-lm", "-o", binary)
         run(binary)
-    # TFT HUD host test uses a mock driver. It checks pixel/window bounds,
-    # changed-only redraw, validity formatting and the selftest hold; not hardware I/O.
+    # Host tests for the HUD formatter/renderer with a mock TFT driver.
     for selftest in (0,1):
         binary=out/(f"tft_hud_{selftest}"+(".exe" if os.name=="nt" else ""))
         run(cc,"-std=c11","-O2","-Wall","-Wextra","-Werror","-I"+str(NAV/"include"),
             f"-DCE437_TFT_SELFTEST={selftest}", NAV/"src/tft_hud.c", ROOT/"tests/test_tft_hud.c", "-o",binary)
         run(binary)
-    # Compile the real TFT driver against a halfword MMIO trace, then use the
-    # live renderer on the same bus receiver to detect incorrect CASET/PASET.
+    # Trace test: real TFT driver + HUD against an MMIO sink (CASET/PASET count).
     binary=out/("tft_driver_trace"+(".exe" if os.name=="nt" else ""))
     run(cc,"-std=c11","-O2","-Wall","-Wextra","-Werror","-I"+str(NAV/"include"),
         "-DCE437_TFT_PROFILE_F4VE_V2_J1=1","-DCE437_TFT_TRACE_TEST=1","-DCE437_TFT_SELFTEST=0",

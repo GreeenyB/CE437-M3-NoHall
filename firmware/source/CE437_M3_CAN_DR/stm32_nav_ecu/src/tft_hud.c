@@ -160,9 +160,7 @@ void tft_hud_format(const tft_hud_snapshot_t *s,tft_hud_rows_t rows)
 #endif
 }
 
-/* Each transfer is one 16x16 tile. Full scene paints once on a transition.
-   A pending snapshot is latched between dirty batches; rapid count changes
-   cannot restart a partially painted batch. No target framebuffer. */
+/* 16x16 tiles, one per poll, dirty bitmap, no framebuffer. */
 #define TILE 16u
 #define TX (HUD_W/TILE)
 #define TY (HUD_H/TILE)
@@ -292,8 +290,7 @@ static void live_tile(void){
     s=current[2]+6;u=strstr(s," AGE ");
     slice(gps,s,u?(unsigned)(u-s):TFT_HUD_COLS);
     unsigned age_n=slice(age,u?u+1:"AGE --",TFT_HUD_COLS);
-    /* The 26-col compatibility row can drop only the final S at UINT32_MAX
-       with NO FIX; the card has room for the complete unit. */
+    /* Append the unit S if row 2 dropped it (UINT32_MAX case). */
     if(age_n&&age_n<TFT_HUD_COLS&&age[age_n-1]>='0'&&age[age_n-1]<='9'){
         age[age_n++]='S';age[age_n]=0;
     }

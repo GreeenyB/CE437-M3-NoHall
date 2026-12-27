@@ -1,7 +1,5 @@
-// CE437 M3: Arduino-ESP32 3.3.11, classic ESP32 Dev Module, USB/UART0 115200.
-// NoHall release default: A (PWM), no external Hall or magnets.
-// A: INPUT_MODE_HALL=0; jumper GPIO27 -> GPIO32, no Hall OUT connected.
-// Power OFF before moving wires. GPIO27 is never driven in mode B.
+// CE437 M3 speed ECU: Arduino-ESP32 3.3.11, classic ESP32 DevKit, 115200.
+// NoHall (default): PWM jumper GPIO27 -> GPIO32; power off before rewiring.
 #ifndef INPUT_MODE_HALL
 #define INPUT_MODE_HALL 0
 #endif
@@ -11,12 +9,11 @@
 #ifndef PWM_TEST_HZ
 #define PWM_TEST_HZ 20
 #endif
-// NoHall: no ESP32 OLED. The STM32 v2 drives its ILI9341 shield independently.
+// No ESP32 OLED in the NoHall build.
 #ifndef ENABLE_OLED
 #define ENABLE_OLED 0
 #endif
-// Public web telemetry. Change these private hotspot values only for your own kit.
-// Never commit a sketch containing a real Wi-Fi password to a public repository.
+// Wi-Fi credentials are placeholders; never commit real ones.
 #ifndef WEB_ENABLE
 #define WEB_ENABLE 1
 #endif

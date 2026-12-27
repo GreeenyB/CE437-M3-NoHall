@@ -74,9 +74,7 @@ typedef struct {
 /* Defaults for algorithm knobs only; wheel scale/heading/bias require explicit values. */
 DrConfig dr_config_defaults(void);
 bool dr_init(DrState *s, const DrConfig *cfg);
-/* Returns false on uninitialized/duplicate/backward data. On rejection state is unchanged.
-   Forward gaps retain a degraded estimate, re-anchor may repair position but never heading.
-   WAIT_FIX ignores pre-anchor motion. Caller holds known heading at initial accepted fix. */
+/* false: bad/duplicate/backward input, state unchanged. */
 bool dr_step(DrState *s, const DrInput *in, DrOutput *out);
 const char *dr_mode_name(DrMode m);
 const char *dr_quality_name(DrQuality q);

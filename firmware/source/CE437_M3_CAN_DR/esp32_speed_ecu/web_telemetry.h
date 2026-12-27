@@ -1,6 +1,5 @@
 #pragma once
-// ESP32 Wi-Fi/MQTT is a separate low-priority task. Only fixed-size snapshots
-// and status enum cross queues. No network API is called in the 20 Hz loop.
+// Wi-Fi/MQTT runs in a low-priority task; only snapshots + state cross queues.
 #if WEB_ENABLE != 0 && WEB_ENABLE != 1
 #error "WEB_ENABLE must be 0 or 1"
 #endif
@@ -74,10 +73,10 @@ void networkWorker(void*) {
   mqtt.setServer(BROKER,PORT);
   mqtt.setKeepAlive(15);
   mqtt.setSocketTimeout(3); // MQTT CONNACK / read wait, in seconds
-  // Fixed 512B budget: 400B JSON + topic + packet header fit.
+  // 512B buffer fits 400B JSON + topic + header.
   if (!mqtt.setBufferSize(512)) { postState(State::Disabled); vTaskDelete(nullptr); return; }
   socket.setConnectionTimeout(3000); // TCP connect; DNS may take longer
-  // Blocking DNS, TCP and CONNACK waits are isolated in this worker.
+  // Blocking DNS/TCP/CONNACK stays inside this worker.
   char clientId[40];
   const uint64_t chip=ESP.getEfuseMac();
   snprintf(clientId,sizeof clientId,"ce437-23521100-%012" PRIx64,chip&UINT64_C(0xffffffffffff));
@@ -168,8 +167,7 @@ void start() {
     return;
   }
   postState(State::Boot);
-  // Classic ESP32 loop task normally on core 1; network worker core 0, priority 1.
-  // 8192-byte stack leaves room for TLS-free TCP/MQTT, Wi-Fi and JSON formatting.
+  // Network worker on core 0, prio 1, 8192B stack (loop task is core 1).
   if (xTaskCreatePinnedToCore(networkWorker,"ce437_web",8192,nullptr,1,&workerHandle,0)!=pdPASS) {
     vQueueDelete(sampleQueue); sampleQueue=nullptr;
     postState(State::Disabled);

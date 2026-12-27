@@ -1,6 +1,6 @@
 # Firmware: CE437 M3 NoHall WiFi + TFT v2 (cập nhật 28/12/2026: HUD_FIX + HUD Premium)
 
-- `CE437_M3_CAN_DR_NoHall_WiFi_TFT_v2.zip`: gói firmware chính thức, cập nhật 28/12/2026. Gồm source STM32/ESP32, docs, BIN/ELF HUD live build sẵn và previews. SHA-256 ZIP: `daad9d612989baf5836d6168e3df80d61f167708ff06f323786bb77234e9aa08`, 78 mục.
+- `CE437_M3_CAN_DR_NoHall_WiFi_TFT_v2.zip`: gói firmware chính thức, cập nhật 28/12/2026. Gồm source STM32/ESP32, docs, BIN/ELF HUD live build sẵn và previews. SHA-256 ZIP: `3dea4418d279677390b8a9a2fe8000a1f75102093d8e616634622ecd2d5b0821`, 78 mục.
 - `source/`: 78 tệp, trùng từng byte với 78 mục trong ZIP; tên mục trong ZIP dùng dấu `/` theo POSIX. Mật khẩu và SSID được thay bằng placeholder. Cấu trúc:
   - `CE437_M3_CAN_DR/`: project chính: `stm32_nav_ecu/` (bare-metal F407VET6: bxCAN, DR2D, GPS, MPU6050, log, TFT), `esp32_speed_ecu/` (Arduino-ESP32: PCNT, TWAI, Wi-Fi/MQTT), `common/`, `tests/`, `tools/`, `docs/`, `build/f407ve_tft/` (BIN + ELF HUD Premium build sẵn).
   - `CE437_Bench_F407VE/`: M1 bench độc lập (đối chiếu, không nạp đồng thời với M3).

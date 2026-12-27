@@ -12,8 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 R = 6371000.0
-# Analytic truth is independent of the DR code and of the last available fix.
-# Local ENU with x=east, y=north and zero initial yaw=east.
+# Analytic truth: local ENU, x east, y north, yaw 0 = east.
 LAT0, LON0 = 10., 106.
 MASK_START = 2000
 DT = 50
@@ -41,8 +40,7 @@ def fixture(duration, route):
             latest = (round((LAT0 + math.degrees(y/R))*1e7),
                       round((LON0 + math.degrees(x/(R*math.cos(math.radians(LAT0)))))*1e7))
         mask = int(MASK_START <= t < MASK_START+duration*1000)
-        # 25 mm per edge as generated; estimator assumes 25.25 mm (+1%).
-        # Gyro has a deliberate unmodelled +0.10 degree/s constant bias.
+        # Fixture: 25 mm/edge, estimator assumes 25.25 mm; gyro +0.10 deg/s bias.
         yield (n, t, round(d/0.025), round((gz+0.10)*1000), *latest, t%1000, mask), (x,y)
 
 
@@ -84,8 +82,7 @@ def run_case(exe, route, seconds, trace):
                            dr_beats_hold=int(dr_e < hold_e))
         if mask and (r["gps_used"] == "1" or r["mode"] != "OUTAGE"):
             raise ValueError("masked fix used or OUTAGE not reached")
-        # Freeze last *used GPS anchor*, not last integrated output during outage.
-        # At recovery, preserve old baseline in this trace row before snapping.
+        # Hold = last used GPS anchor; keep pre-snap baseline on the recovery row.
         if hold is None or (not recover and r["gps_used"] == "1"):
             hold = x,y
         outrows.append(dict(source="SYNTHETIC_HOST", seq=seq,t_ms=t,enc_count=count,
@@ -127,8 +124,7 @@ def replay(args):
 
 
 def rig(path, output):
-    # Each row is a separate forward run. Never calibrate on validation rows.
-    # Count differences should be taken *within the same ECU boot*.
+    # One forward run per row; calibration only from 'cal' rows.
     with path.open(encoding="utf-8-sig", newline="") as f:
         rd = csv.DictReader(f)
         if not {"run_id","phase","d_ref_mm","ticks"} <= set(rd.fieldnames or ()):

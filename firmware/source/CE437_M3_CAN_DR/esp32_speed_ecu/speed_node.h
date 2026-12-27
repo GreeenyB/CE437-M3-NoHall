@@ -94,9 +94,7 @@ bool startCan() {
   driverReady=true; return twai_start()==ESP_OK;
 }
 
-// Only one application TX is in flight. Single-shot means an old sample is not
-// retransmitted indefinitely after an outage. Cumulative ticks cover an isolated miss.
-// In this two-node bench a link-layer ACK can ONLY be from the F407; still not an app receipt.
+// One TX in flight (single-shot); link ACK can only be the F407, not an app receipt.
 void serviceCAN() {
   if (!driverReady) return;
   uint32_t a=0; (void)twai_read_alerts(&a, 0);
@@ -137,7 +135,7 @@ void serviceCAN() {
 }
 
 void commandPoll() {
-  // Optional fault injection (newline required): pause/resume only the wheel TX path.
+  // Serial "pause"/"resume" (LF) injects wheel-TX faults.
   static char line[24]; static uint8_t n=0;
   for (int i=0;i<32 && Serial.available();++i) {
     char c=char(Serial.read());
@@ -157,7 +155,7 @@ bool readWheel(uint32_t now) {
     reportSpeed=0; syncNeeded(); return false;
   }
   uint32_t raw=uint32_t(c), dt=now-lastReadMs, delta=raw-lastRaw;
-  // One-channel forward only. After a hardware/software fence, the first sample is baseline only.
+  // Forward-only; first sample after reset is baseline.
   reportCount=signed32(raw);
   if (baseline || !dt) reportSpeed=0;
   else {
@@ -181,7 +179,7 @@ void num(char* dst, size_t n, bool known, int32_t value) {
   if(known) snprintf(dst,n,"%" PRId32,value); else dst[0]='\0';
 }
 void emitCSV(uint32_t now, bool wheelValid) {
-  // 0x200 has no sequence: report independent latest-sample ages, never infer an atomic pair.
+  // 0x200 has no seq: expose per-frame ages, no atomic-pair assumption.
   uint32_t xyAge=now-xyTime, statAge=now-navTime;
   bool posFresh=running && haveXY && xyAge< NAV_EXPIRY;
   bool navFresh=running && haveStatus && statAge< NAV_EXPIRY;
@@ -201,9 +199,7 @@ void emitCSV(uint32_t now, bool wheelValid) {
   else ++serialDropped;
 }
 #if ENABLE_OLED
-// Bonus: 128x64 SSD1306, four-wire hardware SPI, classic ESP32 DevKit.
-// GPIO5 is a strap pin; module must not force its level during reset.
-// WROVER/PSRAM boards may reserve GPIO16/GPIO17. Do not blindly wire them.
+// Optional OLED (SSD1306 128x64, HW SPI); check strap/PSRAM pins on your board.
 constexpr int OLED_SCK=5, OLED_MOSI=23, OLED_RST=17, OLED_DC=16, OLED_CS=18;
 constexpr uint32_t OLED_PERIOD=400;
 Adafruit_SSD1306 oled(128,64,&SPI,OLED_DC,OLED_RST,OLED_CS,4000000UL);
@@ -273,8 +269,7 @@ void serviceOLED(bool wheelValid) {
   if(heading) snprintf(line,sizeof line,"YAW:%d mrad",int(yaw_mrad));
   else snprintf(line,sizeof line,"YAW:--");
   oled.println(line);
-  // Synchronous 1024-byte SPI transfer (~2.05 ms payload at 4 MHz), no delay,
-  // no busy-loop awaiting panel. It runs at 2.5 Hz, NOT the 20 Hz sampling cadence.
+  // OLED push ~2.05 ms at 4 MHz, 2.5 Hz; never inside the 20 Hz path.
   oled.display();
 }
 #endif
@@ -301,7 +296,7 @@ void poll() {
 #endif
   uint32_t now=millis(), delta=now-ticker;
   if (delta>=PERIOD) {
-    // Wrap-safe cadence. Do not burst old samples after scheduler stalls.
+    // Wrap-safe tick; never burst stale samples.
     uint32_t slots=delta/PERIOD; ticker+=slots*PERIOD; wheelSeq+=uint8_t(slots);
     txSkipped+=slots-1;
     bool ok=readWheel(now); sendWheel(ok);
@@ -310,8 +305,7 @@ void poll() {
     }
     emitCSV(now,ok);
 #if WEB_ENABLE
-    // Main loop owns all CAN/PCNT variables. Copy by value; network worker never
-    // reads mutable speed_node globals. Every new sample overwrites the old one.
+    // Value-copy snapshot; worker never reads speed_node globals.
     ce437_web::TelemetrySnapshot snap{};
     snap.t_ms=now; snap.xy_received_ms=xyTime; snap.nav_received_ms=navTime;
     snap.count=reportCount; snap.x_mm=x_mm; snap.y_mm=y_mm;

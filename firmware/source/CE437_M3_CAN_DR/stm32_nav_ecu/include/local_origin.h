@@ -1,8 +1,7 @@
 #ifndef M3_LOCAL_ORIGIN_H
 #define M3_LOCAL_ORIGIN_H
 #include "dr2d.h"
-/* Separate opt-in relative bench run. Do not later apply an absolute GPS fix;
-   this run has NO geodetic origin. No fabricated DrInput is created. */
+/* Opt-in relative bench seed: no geodetic origin, GPS not used. */
 static inline bool seed_local_origin(DrState *s,const DrInput *in,bool wheel_ok) {
     if(s->positioned || !s->have_input || !wheel_ok || !in->imu_ok || !s->prev.imu_ok)return false;
     s->positioned=s->chain_ok=s->heading_ok=true;

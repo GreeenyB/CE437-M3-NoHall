@@ -7,8 +7,7 @@ static int hex(char c) {
     return -1;
 }
 static bool digit(char c) { return c >= '0' && c <= '9'; }
-/* ddmm.mmmm / dddmm.mmmm -> signed decimal degrees x 10^7.
-   Keep seven fractional minute digits (more precision than E7 needs). */
+/* ddmm.mmmm / dddmm.mmmm -> degrees * 1e7 */
 static bool coord(const char *p, const char *hem, bool lon, int32_t *res) {
     unsigned nd = lon ? 3u : 2u, deg=0, whole=0, frac=0, scale=1000000u;
     for (unsigned i=0; i<nd; i++) { if (!digit(*p)) return false; deg=deg*10u+(unsigned)(*p++-'0'); }

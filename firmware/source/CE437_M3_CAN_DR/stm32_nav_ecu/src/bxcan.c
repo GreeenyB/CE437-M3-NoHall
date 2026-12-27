@@ -1,5 +1,4 @@
-/* STM32F407, RM0090 bxCAN (CAN1). Normal mode unless bench loopback explicitly selected.
-   Register offsets are from CAN1 (0x40006400); all waits at init are bounded. */
+/* STM32F407 bxCAN (CAN1), bare-metal registers; 250 kbit/s. */
 #include "bxcan.h"
 #include "hw.h"
 #define R(a) (*(volatile uint32_t *)(uintptr_t)(a))
@@ -33,8 +32,7 @@ bool can_begin(void){
  R(GPB+8)=(R(GPB+8)&~(15u<<16))|(5u<<16);
  R(GPB+0xc)=(R(GPB+0xc)&~(15u<<16))|(1u<<16);
  R(GPB)=(R(GPB)&~(15u<<16))|(10u<<16);
- /* Clear SLEEP, request initialization. TXFP = order of request, NART = single-shot,
-    ABOM = automatic protocol recovery after 128 occurrences of 11 recessive bits. */
+ /* clear SLEEP + INRQ; TXFP order, NART single-shot, ABOM auto-recovery */
  MCR=B(0)|B(2)|B(4)|B(6);
  if(!wait_inak(true))return false;
  BTR=(CAN_LOOPBACK?(B(30)|B(31)):0u)|(1u<<20)|(12u<<16)|3u; /* SJW=1, BS2=2, BS1=13, prescaler=4 */
@@ -45,7 +43,7 @@ bool can_begin(void){
  MCR&=~1u;prev_boff=false;
  if(!wait_inak(false))return false;
 #if CAN_LOOPBACK
- /* Real peripheral internal smoke only. Do not pass synthetic ticks on to DR. */
+ /* internal loopback smoke test only */
  Wheel tx={123,-45,7,W_VALID},rx={0};uint8_t d[8];wheel_encode(d,&tx);send(0,ID_WHEEL,d);
  uint32_t start=millis();
  do{if(can_wheel(&rx)){

@@ -1,5 +1,4 @@
-/* STM32F407VE, reset clock HSI = 16 MHz. No vendor runtime required.
-   Peripheral addresses and bitfields: ST RM0090, GPIO/I2C/USART/RCC. */
+/* STM32F407VE bare-metal I/O: HSI16, USART2/3, I2C1, SysTick. */
 #include "hw.h"
 #define REG(a) (*(volatile uint32_t *)(uintptr_t)(a))
 #define BIT(n) (1u<<(n))
@@ -108,8 +107,7 @@ static bool rd(uint8_t a,uint8_t r,uint8_t *b,bool two){
         if(!flag(BIT(6)))return fail();
         b[0]=(uint8_t)DR;
     }
-    /* Before another read, wait until STOP completes; setting ACK/POS while
-       STOP is still set risks rewriting a self-clearing CR1 bit. */
+    /* wait for STOP to clear before the next read */
     uint32_t t=millis();while(CR1&STOP)if(millis()-t>=4u)return fail();
     CR1=(CR1&~POS)|ACK;return true;
 }

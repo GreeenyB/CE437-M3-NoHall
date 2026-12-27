@@ -1,6 +1,5 @@
 #pragma once
-// Portable C++11 snapshot/formatter for the CE437 M3 read-only web telemetry.
-// The 0x200 and 0x201 frames are independently timestamped, not an atomic pair.
+// Web telemetry JSON formatter; 0x200/0x201 are not atomic pairs.
 #include <stdint.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -35,9 +34,7 @@ inline const char* signedOrNull(char (&buf)[16], bool valid, int32_t value) {
   snprintf(buf, sizeof buf, "%" PRId32, value);
   return buf;
 }
-// Return payload byte length without terminating NUL, or 0 if unusable.
-// now_ms is read in the publisher (after queue wait), using the same uint32 clock.
-// Worker must discard snapshots that are already stale before publishing.
+// Payload length (0 if unusable); caller drops stale snapshots before publish.
 inline size_t formatPayload(char* dst, size_t cap, const TelemetrySnapshot& s, uint32_t now_ms) {
   if (!dst || !cap) return 0;
   dst[0] = '\0';
@@ -50,8 +47,7 @@ inline size_t formatPayload(char* dst, size_t cap, const TelemetrySnapshot& s, u
   const bool positioned = can_ok && mode_known && s.nav_mode != 0u && (s.nav_flags & 1u);
   const bool heading = mode_known && (s.nav_flags & 2u);
   const bool gps_fix = nav_fresh && (s.nav_flags & 4u);
-  // 255 is the protocol saturation/unknown sentinel; otherwise age is
-  // quantized by sender in 100ms units (use the exact field conversion).
+  // 255 = unknown; otherwise 100 ms units.
   const bool gps_age_known = nav_fresh && s.gps_age_100ms < 255u;
   const int32_t gps_age_ms = int32_t(s.gps_age_100ms) * 100;
   char x[16], y[16], yaw[16], speed[16], count[16], flags[16], age[16];

@@ -22,7 +22,7 @@ Ghi nhận các lượt nạp STM32F407VET6 qua ST-Link trong ngày 28/12/2026, 
 ## 4. HUD Premium
 
 - Giao diện mới: splash navy (CE437 / M3 NAV ECU / LCD SELF-TEST, 8 thanh màu, STM32F407VET6); HUD nền navy gồm dải tiêu đề và badge mode, card SPEED chữ 35 px, ba card GPS / CAN / WHEEL, lưới X / Y / YAW / COUNT, footer SRC. Mô tả trong `../firmware/source/CE437_HUD_DESIGN.md`; 6 ảnh preview từ renderer host ở `../firmware/source/previews/`.
-- Chỉ đổi `tft_hud.c/h`, test và tài liệu; `tft_f4ve.c` giữ nguyên từng byte bản HUD_FIX (SHA-256 `8ea0b2b0d9eed5f42ddae0563c17fe8d5f724796d834c632bd1aa8c44bdc2a88`).
+- Chỉ đổi `tft_hud.c/h`, test và tài liệu; `tft_f4ve.c` giữ nguyên logic bản HUD_FIX. Ngày 28/12 có lượt rút gọn comment trong source (code không đổi: token C và AST Python khớp bản trước, host test + trace PASS), nên hash tệp khác bản HUD_FIX.
 - Build bằng Arm GNU Toolchain 13.3.1: text/data/bss 24808/80/1812. BIN SHA-256 `42aa82fb6df3d80711d1f47e9ee10f17ea9d5bae6366c3d211a386d7da4c70da`, ELF SHA-256 `12d1094cad4227b391569addb945776508f662c0ee21f3fbc1925b61a12555fb`.
 - Nạp, verify PASS, reset. Đọc Serial ESP32 sau đó: CAN vẫn chạy (`rx_xy`, `rx_nav`, `tx_ok` tăng đều; `tx_fail` đứng yên). Chưa có ghi nhận lỗi hiển thị nào sau khi nạp.
 

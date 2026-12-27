@@ -1,7 +1,7 @@
 # CE437 M3 | Premium HUD (28/12/2026)
  
 ## Phạm vi
-Bản này là lựa chọn **giao diện mới**, không phải bản cần vá để chạy. HUD_FIX trước đó đã hiển thị đúng trên kit theo người dùng xác nhận 28/12/2026. Tất cả code bus TFT trong `stm32_nav_ecu/src/tft_f4ve.c` giữ nguyên từng byte (SHA-256 `8ea0b2b0d9eed5f42ddae0563c17fe8d5f724796d834c632bd1aa8c44bdc2a88`), kể cả từng byte lệnh ILI9341 trên bus halfword, FSMC BTR1 và GPIO AF12. Không đổi STM32/ESP32 main, CAN, PCNT, GPS/MPU, DR2D, MQTT, pin map, nguồn hoặc web. Không cần nạp lại ESP32. **HUD Premium chưa nạp kit**.
+Bản này là lựa chọn **giao diện mới**, không phải bản cần vá để chạy. HUD_FIX trước đó đã hiển thị đúng trên kit theo người dùng xác nhận 28/12/2026. Tất cả code bus TFT trong `stm32_nav_ecu/src/tft_f4ve.c` giữ nguyên logic bản HUD_FIX (lượt rút gọn comment 28/12 không đổi code; trace test PASS), kể cả từng byte lệnh ILI9341 trên bus halfword, FSMC BTR1 và GPIO AF12. Không đổi STM32/ESP32 main, CAN, PCNT, GPS/MPU, DR2D, MQTT, pin map, nguồn hoặc web. Không cần nạp lại ESP32. HUD Premium đã được nạp thử trên kit ngày 28/12 (`../../docs/EVIDENCE_BRINGUP_20261228.md`).
  
 ## Bố cục (320×240, landscape)
 - Dải tiêu đề CE437 M3 / NAV ECU; mode pill có nhãn rõ (WAIT_FIX / GPS_TRACK / OUTAGE / RECOVERY / --).

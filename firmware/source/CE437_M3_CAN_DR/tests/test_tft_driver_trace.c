@@ -1,5 +1,4 @@
-/* Real tft_f4ve.c + tft_hud.c; strict command/parameter sink and MMIO bank
-   mock. Validates software behavior, not electrical waveform or LCD optics. */
+/* Host trace test for the real tft_f4ve.c + tft_hud.c (logic only). */
 #include "tft_f4ve.h"
 #include "tft_hud.h"
 #include <assert.h>
@@ -160,8 +159,7 @@ int main(int argc,char **argv) {
     assert(unchanged(0,0,320,192)&&unchanged(0,192,160,48));
     assert(!unchanged(162,193,150,31));
     check_idle(7000);
-    /* Latest snapshots arrive during a batch: progress cannot restart,
-       newest value eventually draws, fixed geometry remains unchanged. */
+    /* Updates mid-batch must neither restart progress nor alter static tiles. */
     copy_before();
     for(unsigned i=0;i<80;i++){nav.count++;tft_hud_update(&nav);poll(8000+i);}
     render(8200);check_idle(9000);
@@ -181,8 +179,7 @@ int main(int argc,char **argv) {
     assert(!unchanged(0,0,320,240));
     nav.mode=1;nav.gps_age_ms=200;nav.x_mm=5000;nav.y_mm=120;nav.yaw_mrad=20;
     tft_hud_update(&nav);render(14000);preview(out,"02_GPS_TRACK_HOST");
-    /* A stale wheel/position/yaw must erase all old glyphs. Restoring the
-       same original snapshot must recreate its exact original framebuffer. */
+    /* Stale flags must clear glyphs; restoring the snapshot redraws identically. */
     nav.can_ok=nav.wheel_valid=nav.position_valid=nav.heading_valid=nav.gps_fix=nav.gps_age_valid=false;
     nav.mode=0;tft_hud_update(&nav);render(15000);preview(out,"05_STALE_HOST");
     nav.can_ok=nav.wheel_valid=true;nav.count=123;nav.speed_mm_s=500;

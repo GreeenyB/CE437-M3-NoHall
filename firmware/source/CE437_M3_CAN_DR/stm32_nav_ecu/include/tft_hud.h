@@ -28,15 +28,13 @@ typedef struct {
 
 typedef char tft_hud_rows_t[TFT_HUD_ROWS][TFT_HUD_COLS + 1u];
 
-/* Produces NUL-terminated, space-padded fixed-width ASCII rows.
-   Accepts NULL to format unknown data. Does not touch display. */
+/* Format fixed-width rows; NULL snapshot = unknown data. */
 void tft_hud_format(const tft_hud_snapshot_t *s, tft_hud_rows_t rows);
-/* Call once after startup. Low-level controller init is separate. */
+/* Call once after startup. */
 void tft_hud_init(void);
-/* Call at ~4Hz from the 20Hz application after computing valid/fresh flags. */
+/* Call ~4 Hz from the 20 Hz loop. */
 void tft_hud_update(const tft_hud_snapshot_t *s);
-/* Call opportunistically in idle loop, after estimator and CAN work.
-   Performs at most one 16x16 tile write of <=256 pixels; never waits for millis. */
+/* Idle call: one 16x16 tile (<=256 px) per call, never waits. */
 void tft_hud_poll(uint32_t now_ms);
 
 #endif

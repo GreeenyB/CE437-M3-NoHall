@@ -1,5 +1,4 @@
-/* Navigation ECU: authoritative 20 Hz sample = locally timestamped estimator update.
-   No UART RX on USART2, no motor output, no writes to the GPS. */
+/* Nav ECU: fixed 20 Hz estimator loop; no motor output, no GPS writes. */
 #include "bench.h"
 #include "hw.h"
 #include "bxcan.h"
@@ -54,8 +53,7 @@ int main(void){
  if(M3_LOCAL_ORIGIN)log_line("#ORIGIN,LOCAL_ORIGIN; assumed heading; raw GPS logged but NOT used by DR");
  log_line(HEADER);
 #if CE437_TFT_PROFILE_F4VE_V2_J1
- /* This profile drives ONLY verified F4VE V2 J1-style FSMC pins.
-    Software command writes are not optical confirmation of LCD operation. */
+ /* FSMC TFT profile for the verified F4VE V2 J1 kit only. */
  log_line("#TFT,F4VE_V2_J1,FSMC16,HSI16; verify LCD splash visually");
  tft_init(millis());
  tft_hud_init();
@@ -63,7 +61,7 @@ int main(void){
 #endif
  for(;;){
   while(gps_pop(&c)){
-    /* Optional evidence: checksum-bearing raw NMEA from this receiver as comment rows. */
+    /* optional raw NMEA echo rows for evidence */
     if((c=='\r'||c=='\n')&&gps.collecting&&gps.n>=5&&gps.line[2]=='R'&&gps.line[3]=='M'&&gps.line[4]=='C'){
       Row r={0};txt(&r,"#NMEA,$");for(unsigned k=0;k<gps.n;k++)ch(&r,gps.line[k]);emit(&r);
     }
@@ -85,8 +83,7 @@ int main(void){
   now=millis();uint32_t due=(now-last)/PERIOD;
   if(!due){
 #if CE437_TFT_PROFILE_F4VE_V2_J1
-    /* Navigation/CAN/GPS always serviced first. Only one small display
-       operation per idle pass; don't start one in the last 5 ms before nav tick. */
+    /* idle pass: at most one small display op, skipped in last 5 ms before tick */
     if(now-last < PERIOD-5u && tft_poll(now)) tft_hud_poll(now);
 #endif
     continue;
@@ -119,9 +116,7 @@ int main(void){
 #if CE437_TFT_PROFILE_F4VE_V2_J1
   if(now-last_tft>=250u){
     last_tft=now;
-    /* Local F407 estimator snapshot, not the ESP32 network payload.
-       Count is normalized wheel.total; the source label NoHall/PWM is
-       the selected project profile, not a signal type measured by CAN. */
+    /* local F407 snapshot for HUD (not the ESP32 web payload) */
     const tft_hud_snapshot_t s={
       .t_ms=now,.gps_age_ms=gps.ever?now-gps.last_fix_ms:0u,
       .x_mm=p.x,.y_mm=p.y,.count=wheel.total,.speed_mm_s=n.speed,.yaw_mrad=n.yaw,

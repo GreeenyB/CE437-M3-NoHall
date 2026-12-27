@@ -1,0 +1,161 @@
+<!doctype html><html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CE437 — Định vị khi GPS gián đoạn | Trần Minh Nhật</title><meta name="description" content="Atlas bàn thử hai ECU CAN: theo dõi quỹ đạo DR2D, xem sơ đồ và kết quả kiểm thử phần mềm."><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#F2F3EE">
+<meta property="og:type" content="website"><meta property="og:locale" content="vi_VN"><meta property="og:title" content="CE437 — Định vị khi GPS gián đoạn"><meta property="og:description" content="Bàn đo quỹ đạo STM32F407VET6 + ESP32; dữ liệu demo và live."><meta property="og:url" content="https://greenyb.cv/ce437/"><meta property="og:image" content="https://greenyb.cv/ce437/assets/ce437_M3_so_do_khoi_noHall.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="CE437 — Định vị khi GPS gián đoạn"><meta name="twitter:description" content="Atlas bàn thử hai ECU CAN và quỹ đạo DR2D."><meta name="twitter:image" content="https://greenyb.cv/ce437/assets/ce437_M3_so_do_khoi_noHall.png">
+<link rel="canonical" href="https://greenyb.cv/ce437/"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='2' y='2' width='44' height='44' fill='%23D8F24A' stroke='%230B211B' stroke-width='3'/%3E%3Ctext x='24' y='30' fill='%230B211B' font-family='Arial' text-anchor='middle' font-weight='800' font-size='19'%3EGB%3C/text%3E%3C/svg%3E">
+<script>if(location.pathname.endsWith('/ce437')){const b=document.createElement('base');b.href=location.pathname+'/';document.head.append(b);}</script>
+<script>
+/* Resolve before stylesheets load: explicit choice wins; otherwise use OS setting. */
+try {
+  var saved=localStorage.getItem('ce437.theme');
+} catch (_) { var saved=null; }
+var initial=saved==='light'||saved==='dark'?saved:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+document.documentElement.dataset.theme=initial;
+document.querySelector('meta[name="theme-color"]').content=initial==='dark'?'#101915':'#F2F3EE';
+</script>
+<link rel="preload" href="./fonts/BeVietnamPro-Regular.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/BricolageGrotesque-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./ce437.css?v=atlas-v5.1"><script id="mqtt-script" async src="https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js" integrity="sha384-Bi12oAdYr14AFkifhhBlMiJVpDvueq9uEXPV1B+vtGzvngGIdSIi/k4kDG+YDnyY" crossorigin="anonymous" referrerpolicy="no-referrer"></script><script defer src="./ce437.js?v=atlas-v5.1"></script>
+</head><body><a class="skip-link" href="#main">Đến nội dung</a>
+<header class="atlas-wrap frontmatter"><div class="edition-mark"><b>CE437</b><span>/ 2026</span></div><div class="edition-series">Bàn thử định vị<br><span>UIT · CE437.R11 · Tập M3</span></div><div class="mast-coord"><b>PHÒNG THỰC HÀNH / UIT</b><span>Hệ tọa độ phẳng cục bộ · không phát GPS thô</span></div><div class="mast-actions"><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" hidden>Chế độ tối <strong id="themeState" aria-hidden="true">Tắt</strong></button><a class="return-home" href="/">Về greenyb.cv <span aria-hidden="true">↗</span></a></div></header>
+<main id="main"><section class="atlas-wrap poster" aria-labelledby="project-title">
+<div class="poster-top"><span>FIELD ATLAS &nbsp;/&nbsp; SỔ TRẠM 03</span><span>CE437.R11 · ẤN BẢN 05</span></div>
+<div class="lead-spread"><div class="lead-copy"><p class="lead-kicker"><i></i>Mô hình định vị trên bàn</p><h1 id="project-title">Định vị khi<br><em>GPS gián đoạn.</em></h1><p class="lead-deck">Hai vi điều khiển trao đổi tốc độ và vị trí qua CAN. Khi GPS mất fix, STM32 dùng xung tốc độ và gyro để ước lượng đường đi.</p><div class="lead-links"><a class="poster-cta" href="#telemetry">Mở bàn đo <span aria-hidden="true">↓</span></a><a href="#bang-chung">Xem kết quả thử</a></div></div>
+<figure class="signal-plate"><figcaption><span>PLATE M3.01</span><b>Tuyến tín hiệu</b></figcaption>
+<svg viewBox="0 0 400 195" role="img" aria-label="ESP32 gửi xung qua CAN sang STM32 và nhận lại vị trí, trạng thái. STM32 nối TFT; ESP32 gửi MQTT tới web."><defs><pattern id="pGrid3" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--line)" stroke-opacity=".5" stroke-width=".55"/></pattern><marker id="pArr3" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="8" refY="5" orient="auto"><path d="m1 1 7 4-7 4z" fill="currentColor"/></marker></defs>
+<rect width="400" height="195" fill="url(#pGrid3)"/><g font-family="var(--mono)" fill="currentColor"><text x="22" y="26" font-size="11">01 / XUNG PWM</text><text x="264" y="26" font-size="11">02 / GPS + IMU</text><g fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#pArr3)"><path d="M75 32V55"/><path d="M313 32V55"/><path d="M126 75H270"/><path d="M270 95H126"/><path d="M75 112V151"/><path d="M313 112V151"/></g><rect x="25" y="58" width="101" height="53" rx="1" fill="var(--acid)" stroke="currentColor"/><rect x="270" y="58" width="105" height="53" rx="1" fill="var(--signal-node)" stroke="currentColor"/><text x="75" y="90" text-anchor="middle" font-size="18" font-weight="bold" fill="var(--on-acid)">ESP32</text><text x="322" y="90" text-anchor="middle" font-size="18" font-weight="bold">STM32</text><text x="196" y="67" text-anchor="middle" font-size="11">0x100</text><text x="196" y="113" text-anchor="middle" font-size="11">0x200 / 0x201</text><text x="75" y="174" text-anchor="middle" font-size="13">Wi-Fi → WEB</text><text x="312" y="174" text-anchor="middle" font-size="13">FSMC → TFT</text></g></svg><div class="signal-legend"><i></i>NoHall / PWM<span>SƠ ĐỒ / KHÔNG PHẢI LOG</span></div></figure></div>
+<div class="run-strip"><span>STM32F407VET6</span><span>ESP32 DevKit</span><span>CAN 250 kbit/s</span><span>DR2D</span><span>Nhánh mặc định · PWM</span></div></section>
+<div class="atlas-wrap atlas-layout"><aside class="chapter-rail"><p class="rail-title"><span>INDEX</span><span>06</span></p><nav aria-label="Các chương"><a href="#telemetry" aria-current="location"><span>00</span>Bàn đo</a><a href="#van-de"><span>01</span>Vấn đề</a><a href="#kien-truc"><span>02</span>Kiến trúc</a><a href="#van-hanh"><span>03</span>Vận hành</a><a href="#bang-chung"><span>04</span>Bằng chứng</a><a href="#gioi-han"><span>05</span>Giới hạn</a><a href="#lien-he"><span>06</span>Nguồn / liên hệ</a></nav><div class="rail-notation" aria-hidden="true"><b>∆s / ∆θ</b><span>LOCAL XY · m</span><div class="measure-line"></div></div></aside><div class="atlas-body">
+<section id="telemetry" class="survey" aria-labelledby="survey-title"><header class="survey-header"><div class="survey-label"><span>00 / Trạm quan sát</span><h2 id="survey-title">Bàn đo quỹ đạo.</h2></div><div class="connection"><div class="connection-state"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12h4l3-8 5 16 3-8h5" stroke="currentColor" stroke-width="1.8"/></svg><strong id="connectionLabel">OFFLINE</strong></div><div id="packetAge" class="packet-age">Chưa có gói mới</div></div></header>
+<div class="source-bar" aria-label="Hướng dẫn đọc dữ liệu"><span><b>Nguồn hiện tại</b> <i id="feedSource">Chưa có gói</i></span><span id="modeInterpret">Số liệu để trống khi chưa có mẫu hợp lệ.</span></div><div class="survey-board"><div class="plot-sheet"><div class="plot-heading"><span><b>PLATE 00.A</b> · Quỹ đạo 2D</span><span>Hệ tọa độ cục bộ / m</span></div><div class="canvas-border"><div class="canvas-frame"><canvas id="surveyCanvas" tabindex="0" role="img" aria-label="Quỹ đạo x y theo mét" aria-describedby="canvasDescription">Xem bảng số liệu và nhật ký.</canvas><div id="chartEmpty"><span class="plot-cross" aria-hidden="true"></span><strong id="chartEmptyTitle">Chưa có gói tin</strong><span id="chartEmptyHint">Chạy demo hoặc bật ECU ESP32.</span></div></div></div><div class="plot-key"><span><i class="plot-mark fix"></i>GPS fix</span><span><i class="plot-mark gap"></i>Outage / DR</span><span><i class="plot-mark recover"></i>Recovery</span><span id="recordCount">0 mẫu</span></div><div class="instrument-controls"><button type="button" id="runReplay">Chạy demo</button><select id="gapSelect" aria-label="Khoảng mất GPS mô phỏng"><option value="5">Mất GPS: 5 s</option><option value="10">Mất GPS: 10 s</option><option value="20">Mất GPS: 20 s</option></select><button type="button" id="freezeView">Tạm dừng</button><button type="button" id="clearTrace">Đặt lại khung</button></div></div>
+<section class="reading-sheet" aria-labelledby="reads-title"><header><span>PLATE 00.B</span><h3 id="reads-title">Phiếu ghi hiện tại</h3></header><dl class="measurements" aria-label="Giá trị telemetry hiện tại"><div class="major-read"><dt>Mode</dt><dd id="readingMode">--</dd></div><div class="major-read"><dt>Vị trí x, y / m</dt><dd id="readingXY">--</dd></div><div><dt>Tốc độ</dt><dd id="readingSpeed">--</dd></div><div><dt>Hướng</dt><dd id="readingYaw">--</dd></div><div><dt>GPS / tuổi fix</dt><dd id="readingGPS">--</dd></div><div><dt>CAN</dt><dd id="readingCAN">--</dd></div><div><dt>Xung / seq</dt><dd id="readingCount">--</dd></div><div><dt>Nguồn xung</dt><dd id="readingInput">--</dd></div><div class="span-read"><dt>Độ bất định · heuristic</dt><dd id="readingUncertainty">--</dd></div></dl><div class="reading-source"><span id="sampleClock">t=--</span><span id="trackState">Chờ dữ liệu</span></div></section></div>
+<div id="replayWarning" class="notice-ribbon" hidden><span aria-hidden="true">[ SIM ]</span> DEMO — dữ liệu mô phỏng, không phải số đo thực địa.</div><div class="survey-footer"><p id="signalStatus">Chỉ đọc MQTT công khai, không xác thực nguồn.</p><details><summary>Nhật ký các mốc</summary><ol id="signalEvents"></ol></details></div><p id="canvasDescription" class="sr-only">Hai trục cùng tỉ lệ. Xem bảng và nhật ký.</p><p id="screenAnnouncement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p></section>
+<section class="atlas-chapter" id="van-de" aria-labelledby="atlas-q-title">
+  <header class="atlas-ch-head"><span class="atlas-ch-index" aria-hidden="true">01</span><div><p class="atlas-marginal">Vấn đề / Mốc định vị</p><h2 id="atlas-q-title">Mất GPS không có nghĩa là dừng chuyển động.</h2></div></header>
+  <div class="atlas-question-spread">
+    <div class="atlas-field-text">
+      <p>Khi GPS gián đoạn, hold-last-GPS giữ nguyên vị trí cuối dù hệ thống có thể đang di chuyển. Dead reckoning 2D (DR2D) tiếp tục ước lượng vị trí bằng xung quãng đường và gyro Z, rồi dùng GPS để hiệu chỉnh khi tín hiệu trở lại.</p>
+      <p>Đồ án đặt hai ECU trên bàn: ESP32 tạo/đếm xung, STM32 tính vị trí. Xung PWM mặc định là tín hiệu điện giả lập chứ không phải quãng đường bánh xe đã đo.</p>
+    </div>
+    <figure class="atlas-question-figure">
+      <svg viewBox="0 0 350 154" role="img" aria-labelledby="routeTitle routeDesc"><title id="routeTitle">So sánh giữ vị trí và ước lượng đường đi</title><desc id="routeDesc">Hình minh họa giả định. Sau GPS cuối, DR2D đi lên phải trong khi baseline giữ nguyên điểm ban đầu.</desc><defs><pattern id="surveyGrid01" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 H 0 V 20" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width=".6"/></pattern></defs><rect width="350" height="154" fill="url(#surveyGrid01)"/><path d="M20 120H330M40 134V12" stroke="currentColor" stroke-width=".9"/><path d="M49 108H124" stroke="currentColor" stroke-width="2.5" stroke-dasharray="6 4"/><path d="M124 108H223V44H299" fill="none" style="stroke:var(--blue)" stroke-width="3"/><circle cx="124" cy="108" r="5" fill="var(--acid)" stroke="currentColor" stroke-width="1.5"/><path d="M124 99V89 M119 108H109 M299 40v8M295 44h8" stroke="currentColor" stroke-width="1.3"/><text x="130" y="135" fill="currentColor" font-size="10" font-family="var(--mono)">GPS cuối / baseline</text><text x="230" y="30" fill="var(--blue)" font-size="11" font-family="var(--mono)">DR2D</text></svg>
+      <figcaption>SKETCH A · Sơ đồ khái niệm, không phải kết quả đo.</figcaption>
+    </figure>
+  </div>
+  <blockquote class="atlas-research-question"><span class="atlas-marginal">Câu hỏi nghiên cứu</span><p>DR2D có giảm sai số cuối so với giữ vị trí GPS cuối khi GPS gián đoạn không?</p><footer>Cần so sánh với dữ liệu tham chiếu độc lập; chưa có số đo thực địa.</footer></blockquote>
+</section>
+
+<section class="atlas-chapter" id="kien-truc" aria-labelledby="atlas-arch-title">
+  <header class="atlas-ch-head"><span class="atlas-ch-index" aria-hidden="true">02</span><div><p class="atlas-marginal">Kiến trúc / Hai ECU</p><h2 id="atlas-arch-title">Một ECU đọc xung, một ECU tính vị trí.</h2></div></header>
+  <p class="atlas-lead">Bus CAN 250 kbit/s chuyển tốc độ từ ESP32 sang STM32F407VET6 và trả về vị trí, hướng, trạng thái. ESP32 cung cấp telemetry cho dashboard.</p>
+  <div class="atlas-map-index">
+    <div class="map-tabs" role="group" aria-label="Chọn bản đồ đấu dây">
+      <button type="button" id="mapPwm" data-map-mode="noHall" aria-pressed="true"><span>MAP A</span><b>NoHall / PWM</b></button>
+      <button type="button" id="mapHall" data-map-mode="Hall" aria-pressed="false"><span>MAP B</span><b>Hall + nam châm</b></button>
+    </div>
+    <p id="atlas-branch-note">A · Xung điện GPIO27 → GPIO32; không đo từ trường. Chọn bản đồ không thay đổi nguồn LIVE.</p>
+  </div>
+  <figure class="atlas-plate" data-map-plate="khoi">
+    <div class="plate-register"><span>PLATE 01</span><span>CAN / PIN MAP</span><span>01 : A</span></div>
+    <button class="plate-open" type="button" aria-label="Mở sơ đồ khối NoHall" aria-haspopup="dialog">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/ce437_M3_so_do_khoi_noHall_dark.png?v=atlas-v5.1"><img src="./assets/ce437_M3_so_do_khoi_noHall.png?v=atlas-v5.1" alt="Sơ đồ khối NoHall: ESP32 phát và đếm xung PWM, chuyển tốc độ qua CAN sang STM32 xử lý GPS, IMU và DR2D; STM32 trả vị trí và trạng thái qua CAN." width="3508" height="1973" loading="lazy"></picture>
+      <span class="plate-missing" hidden>Chưa tìm thấy ảnh PNG sơ đồ khối. Bảng đấu dây bên dưới vẫn khả dụng.</span>
+      <span class="plate-view"><span aria-hidden="true">[ + ]</span> Xem lớn</span>
+    </button>
+    <figcaption><strong>HÌNH 01 — Sơ đồ khối / NoHall</strong><span>Hai ECU · bus CAN mô hình</span></figcaption>
+  </figure>
+  <div class="atlas-pin-spread">
+    <section class="atlas-pin-register" aria-labelledby="atlas-stm-title">
+      <h3 id="atlas-stm-title">STM32F407VET6 <span>01 · ECU định vị</span></h3>
+      <p class="atlas-pin-meta">LQFP100 / Flash 512 KB / SRAM 128 KB / HSI16</p>
+      <dl>
+        <div><dt>GPS NEO-6M</dt><dd>TX → <code>PB11</code> · USART3_RX 9600</dd></div>
+        <div><dt>MPU6050</dt><dd><code>PB6</code> SCL / <code>PB7</code> SDA · I2C1 · 0x68 · AD0 = GND</dd></div>
+        <div><dt>CAN1 / AF9</dt><dd><code>PB9</code> TX / <code>PB8</code> RX, CTX / CRX (#1)</dd></div>
+        <div><dt>PL2303HX</dt><dd>RX ← <code>PA2</code> USART2_TX · GND · 115200; TXD/VCC hở</dd></div>
+        <div><dt>ST-LINK/V2 20-pin</dt><dd><code>PA13</code> SWDIO / <code>PA14</code> SWCLK / NRST / GND / VTref sense 3V3</dd></div>
+        <div><dt>TFT ILI9341 3.2″</dt><dd>Shield 320 × 240, FSMC 16-bit · PD13 (A18), PD7 (NE1), PD5 (WR), PD4 (RD). Self-test đã hiện chữ và dải màu; HUD live chưa thử.</dd></div>
+      </dl>
+    </section>
+    <section class="atlas-pin-register" aria-labelledby="atlas-esp-title">
+      <h3 id="atlas-esp-title">ESP32 DevKit <span>02 · ECU tốc độ</span></h3>
+      <p class="atlas-pin-meta">PCNT / TWAI / USB Serial 115200 / Wi-Fi</p>
+      <dl>
+        <div><dt>TWAI</dt><dd><code>GPIO25</code> TX / <code>GPIO26</code> RX, CTX / CRX (#2)</dd></div>
+        <div><dt>PCNT</dt><dd><code>GPIO32</code> đếm cạnh xuống</dd></div>
+        <div><dt id="atlas-pulse-title">LEDC PWM</dt><dd id="atlas-pulse-map"><code>GPIO27</code> → jumper <code>GPIO32</code> · 20 Hz · duty 50%</dd></div>
+        <div><dt>Tỷ lệ quy ước</dt><dd id="atlas-scale">25 mm/xung trong demo, không phải quãng đường đo.</dd></div>
+        <div><dt>USB Serial</dt><dd>115200 baud · CSV và trạng thái kết nối</dd></div>
+        <div><dt>Wi-Fi / MQTT</dt><dd>Radio nội bộ · chu kỳ publish cấu hình 500 ms. Đã thấy MQTT connected và web nhận gói trên kit NoHall.</dd></div>
+      </dl>
+    </section>
+  </div>
+  <aside class="atlas-safety-band">
+    <span class="atlas-marginal">Ghi chú đấu dây</span>
+    <div><strong>Hai transceiver CAN, hai đầu 120 Ω.</strong><p>2 × SN65HVD230 loại 6-pin: <code>3V3 / GND / CTX / CRX / CANH / CANL</code>. Nối CANH–CANH, CANL–CANL, GND chung; mỗi module có 120 Ω onboard (mã 121), không thêm R ngoài; đo H–L ≈ 60 Ω khi tắt nguồn. Không nối hai rail 3V3. Xác nhận breakout, pinout và nguồn thật trước khi cấp điện.</p></div>
+  </aside>
+</section>
+
+<section class="atlas-chapter" id="van-hanh" aria-labelledby="atlas-operation-title">
+  <header class="atlas-ch-head"><span class="atlas-ch-index" aria-hidden="true">03</span><div><p class="atlas-marginal">Vận hành / Tuyến tín hiệu</p><h2 id="atlas-operation-title">Khi mất GPS, DR2D tiếp tục ước lượng.</h2></div></header>
+  <figure class="atlas-plate" data-map-plate="hoat_dong">
+    <div class="plate-register"><span>PLATE 02</span><span>STATE / DATA FLOW</span><span>02 : A</span></div>
+    <button class="plate-open" type="button" aria-label="Mở sơ đồ hoạt động NoHall" aria-haspopup="dialog">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/ce437_M3_so_do_hoat_dong_noHall_dark.png?v=atlas-v5.1"><img src="./assets/ce437_M3_so_do_hoat_dong_noHall.png?v=atlas-v5.1" alt="Luồng hoạt động NoHall: ESP32 tạo và đếm PWM, gửi CAN tốc độ; STM32 đọc CAN, IMU và GPS rồi cập nhật DR2D; kết quả trả qua CAN và CSV." width="3508" height="1973" loading="lazy"></picture>
+      <span class="plate-missing" hidden>Chưa tìm thấy ảnh PNG sơ đồ hoạt động. Xem trình tự máy trạng thái bên dưới.</span>
+      <span class="plate-view"><span aria-hidden="true">[ + ]</span> Xem lớn</span>
+    </button>
+    <figcaption><strong>HÌNH 02 — Sơ đồ hoạt động / NoHall</strong><span>Chu kỳ ECU 50 ms · CAN 20 Hz</span></figcaption>
+  </figure>
+  <div class="atlas-route-states"><h3>Máy trạng thái</h3><ol>
+    <li><span>01</span><strong>WAIT_FIX</strong><p>Chưa có mốc GPS; chưa định vị.</p></li>
+    <li><span>02</span><strong>GPS_TRACK</strong><p>Neo vị trí bằng fix hợp lệ; DR giữa các fix.</p></li>
+    <li><span>03</span><strong>OUTAGE</strong><p>GPS mất/quá hạn; DR, độ bất định tăng.</p></li>
+    <li><span>04</span><strong>RECOVERY</strong><p>Lưu pre_x/pre_y và innovation, cập nhật vị trí rồi về GPS_TRACK.</p></li>
+  </ol></div>
+  <div class="atlas-calc-spread">
+    <div><p class="atlas-marginal">Phương pháp / Dead reckoning</p><h3>Tích phân theo hướng trung điểm</h3><p>Từ chênh lệch bộ đếm và gyro Z đã trừ bias, tính dịch chuyển từng bước. GPS cung cấp mốc hiệu chỉnh. Độ bất định là chỉ số heuristic, không phải khoảng tin cậy đã kiểm chứng.</p></div>
+    <div class="atlas-formula" aria-label="Phương trình ước lượng quỹ đạo"><code>Δs = k · Δcount</code><code>Δθ = (ω<sub>z</sub> − bias) · Δt</code><code>Δx = Δs cos(θ + Δθ/2)</code><code>Δy = Δs sin(θ + Δθ/2)</code></div>
+  </div>
+  <h3 class="atlas-table-head">Khung truyền CAN</h3>
+  <div class="atlas-table-shell" tabindex="0" role="region" aria-label="Bảng giao thức CAN"><table class="atlas-can-table">
+      <caption>Classic CAN · 11-bit ID · 250 kbit/s · DLC 8 · little-endian · 20 Hz</caption>
+      <thead><tr><th scope="col">ID / Khung</th><th scope="col">Hướng</th><th scope="col">Payload</th></tr></thead>
+      <tbody><tr><th scope="row"><code>0x100</code><br>WheelSpeed</th><td>ESP32 → STM32</td><td>count int32; speed int16 (mm/s); seq; flags</td></tr>
+        <tr><th scope="row"><code>0x200</code><br>Position</th><td>STM32 → ESP32</td><td>x_mm int32; y_mm int32</td></tr>
+        <tr><th scope="row"><code>0x201</code><br>NavStatus</th><td>STM32 → ESP32</td><td>yaw int16 (mrad); speed int16 (mm/s); mode; flags; seq; GPS age × 100 ms</td></tr>
+      </tbody></table></div>
+  <p class="atlas-side-note"><strong>200 ms:</strong> ngưỡng CAN timeout; đánh dấu wheel stale, không tích phân tốc độ cũ; đồng bộ lại count khi có dữ liệu hợp lệ nhằm tránh nhảy vị trí. Hai frame trả về độc lập, không nhất thiết cùng timestep. MQTT khoảng 2 Hz, không mang uncertainty từ 0x201; các giá trị số chưa biết là null. Các cơ chế này chưa được đo thời gian trên board.</p>
+</section>
+
+<section class="atlas-chapter" id="bang-chung" aria-labelledby="atlas-evidence-title">
+  <header class="atlas-ch-head"><span class="atlas-ch-index" aria-hidden="true">04</span><div><p class="atlas-marginal">Nhật ký / Bằng chứng</p><h2 id="atlas-evidence-title">Hai ECU đã trao đổi trên bàn thử.</h2></div></header>
+  <div class="bench-log"><header><p class="atlas-marginal">01 / Lượt thử thật</p><h3>Nhật ký chạy trên kit</h3><time datetime="2026-12-27">27.12.2026</time></header><ol>
+<li><b>Nạp và khởi động</b><span>STM32 và ESP32 nạp, verify PASS. Serial ESP32: PCNT=OK, TWAI=OK, INPUT=PWM.</span></li>
+<li><b>Truyền nhận</b><span>Hai bộ đếm rx_nav và tx_ok tăng. ESP32 kết nối Wi-Fi, MQTT; trang web hiển thị LIVE. “0,4 s trước” là tuổi mẫu hiển thị tại lần quan sát, không phải độ trễ đã đo.</span></li>
+<li><b>Hiển thị</b><span>TFT ILI9341 hiện dải màu và dòng LCD SELF-TEST sau sửa cách ghi giá trị 16-bit. Đây là self-test, chưa xác nhận HUD live.</span></li>
+<li><b>Định vị</b><span>Trong nhà GPS chưa fix, STM32 ở WAIT_FIX, x/y để trống. Chưa có quỹ đạo đo ngoài trời.</span></li></ol></div>
+  <p class="atlas-side-note">Nguồn: ghi nhận trực tiếp của nhóm khi thử kit. Lượt này chưa đính kèm ảnh hay log thô; nhãn LIVE phía trên chỉ phản ánh phiên đang mở, không lấy từ nhật ký này.</p>
+  <div class="atlas-evidence-ledger"><div class="atlas-evidence-date"><span>02 / Kiểm thử phần mềm</span><b>NoHall TFT v2</b><small>Đếm riêng kết quả host và các cấu hình biên dịch</small></div><dl class="atlas-metrics"><div><dt>C checks · PASS</dt><dd>237<small>Host</small></dd></div><div><dt>Python tests · PASS</dt><dd>12<small>Host</small></dd></div><div><dt>ARM builds · PASS</dt><dd>3/3<small>TFT / self-test / no-TFT</small></dd></div><div><dt>ESP32 builds · PASS</dt><dd>3/3<small>Bản Wi-Fi cùng nguồn ESP32</small></dd></div></dl></div>
+  <div class="atlas-replay-spread">
+    <div class="atlas-replay-intro"><p class="atlas-marginal">M2 / REPLAY SYNTHETIC</p><strong>201</strong><span>mẫu giả lập</span><p>Đây là host replay tổng hợp để kiểm thử trạng thái và hiệu chỉnh; không phải log đo thực địa.</p></div>
+    <dl class="atlas-recovery-measure"><div><dt>Thời điểm RECOVERY</dt><dd>7.000 ms</dd></div><div><dt>pre_x trước hiệu chỉnh</dt><dd>≈ 7,0008 m</dd></div><div><dt>x sau hiệu chỉnh</dt><dd>≈ 7,4945 m</dd></div><div><dt>Innovation</dt><dd>≈ 0,4938 m</dd></div><div class="atlas-recovery-foot"><dt>Diễn giải</dt><dd>Độ chênh khi GPS trở lại trong synthetic, không phải sai số thực địa hay bằng chứng vượt baseline.</dd></div></dl>
+  </div>
+</section>
+
+<section class="atlas-chapter" id="gioi-han" aria-labelledby="atlas-limit-title">
+  <header class="atlas-ch-head"><span class="atlas-ch-index" aria-hidden="true">05</span><div><p class="atlas-marginal">Giới hạn / Nghiệm thu</p><h2 id="atlas-limit-title">Những gì còn chờ đo.</h2></div></header>
+  <div class="atlas-limit-spread">
+    <aside class="atlas-limit-stamp"><span>FIELD STATUS</span><strong>CHỜ<br>ĐO</strong><small>Bench / NoHall<br>Không xe thật.</small></aside>
+    <ol class="atlas-limit-list">
+      <li><strong>CAN và cảm biến</strong><p>Nạp hai bo và CAN hai chiều đã quan sát. Chưa có số đo jitter, tỉ lệ mất gói, hiệu chuẩn gyro hoặc thử timeout/reset trên kit. Hall và rig chưa thử; PWM không đo từ trường, cần giảng viên chấp nhận nếu Hall là yêu cầu bắt buộc.</p></li>
+      <li><strong>Định vị</strong><p>Lượt thử trong nhà không có fix; chưa có tọa độ tham chiếu độc lập hoặc sai số thực địa. 25 mm/xung chỉ là quy ước mô phỏng, không phải hệ số đã hiệu chuẩn.</p></li>
+      <li><strong>Kết nối và hiển thị</strong><p>Web LIVE cho biết trình duyệt vừa nhận gói hợp lệ, không xác thực danh tính thiết bị trên topic công khai. Chỉ gửi x/y tương đối. Đã thử màn tự kiểm TFT; HUD chạy liên tục và ảnh hưởng tới chu kỳ CAN chưa đo.</p></li>
+      <li><strong>Phạm vi</strong><p>CAN mô hình giữa hai ECU tự làm, không phải CAN của ECU ô tô. DEMO/REPLAY không chứng minh hệ thống đã chạy trên xe hoặc đo ngoài hiện trường.</p></li>
+    </ol>
+  </div>
+</section>
+<dialog id="plateDialog" class="atlas-plate-dialog" aria-labelledby="plateTitle">
+  <header><h2 id="plateTitle">Bản kẽm</h2><div><button id="plateZoom" type="button" aria-pressed="false">Phóng 200%</button><button id="plateClose" type="button">Đóng</button></div></header>
+  <div class="atlas-plate-viewport" role="region" tabindex="0" aria-label="Ảnh sơ đồ phóng lớn; cuộn bằng bàn phím"><img id="plateLarge" alt=""></div>
+</dialog>
+</div></div></main><footer id="lien-he" class="colophon atlas-wrap"><div class="colo-head"><span>06 / Nguồn &amp; liên hệ</span><span>CE437 / UIT / 2026</span></div><div class="colo-grid"><div><h2>Atlas M3.</h2><p>Ấn bản mô hình hai ECU CAN<br>Trần Minh Nhật · 23521100</p></div><div><h3>Nhóm thực hiện</h3><p>Lê Nguyễn Thành Danh<br>Nguyễn Tiến Đạt<br>Trần Minh Nhật</p></div><div class="colo-links"><a href="https://github.com/GreeenyB">GitHub · GreeenyB</a><a href="mailto:23521100@gm.uit.edu.vn">23521100@gm.uit.edu.vn</a><a href="/">Về greenyb.cv ↗</a></div></div><p class="colo-foot"><span>FIELD ATLAS · ẤN BẢN 05</span></p></footer></body></html>

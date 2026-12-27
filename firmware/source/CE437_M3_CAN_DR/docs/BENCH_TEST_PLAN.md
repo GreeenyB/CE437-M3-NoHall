@@ -1,0 +1,23 @@
+# Nghiệm thu CE437 M3 — tất cả ô thực nghiệm dưới đây **CHỜ ĐO**
+
+**Phạm vi bản NoHall:** chọn nhánh A PWM, không Hall/nam châm/rig, không OLED. Bỏ qua các bước riêng cho Hall, rig hoặc OLED. TFT shield ILI9341 đã có driver M3 mặc định cho bộ đã xác nhận SmartT; kiểm màu/chữ/HUD và timing thật theo [TFT_F4VE](TFT_F4VE.md), TFT self-test và bring-up PCNT/CAN/Wi-Fi/web LIVE đã được người dùng xác nhận; HUD live, timeout/timing và số liệu định lượng vẫn chờ kiểm. Dữ liệu PWM là giả lập, không phải độ chính xác quãng đường vật lý.
+
+Mỗi phiên lưu revision/build flags, kiểu board, nguồn vào HALL/PWM, mm_per_count, bias/heading, ảnh dây và thời điểm; cất CSV **và** raw F407, ESP trong thư mục riêng. Ghi lượng mẫu thực tế/FAIL, không thay bằng mục tiêu. Dùng timestamp của từng board, không trừ chéo hai clock.
+
+| Thứ tự / chế độ | Cách làm, tiêu chí đề xuất | Minh chứng |
+|---|---|---|
+| 1 B – Hall thật | 3 lượt × 20 lần đưa đúng cực rồi rút xa cho nhả; Δcount mỗi lượt phải là 20. Để yên 30 s → Δcount=0. Không kết luận vận tốc vật lý từ vẫy tay. | ESP CSV, ảnh/khoảng cách |
+| 1 A – GPIO giả lập | Ngắt Hall, jumper GPIO27→32; B0..3 tăng xấp xỉ 20 mỗi giây với PWM 20 Hz. Trong cửa sổ timestamp nội bộ ≥10 s so Δcount với 20×Δt; cho lượng tử cạnh ở hai biên (~1 cạnh khi cửa sổ chuẩn). Không thay cho nghiệm thu Hall. | ESP CSV ghi PWM |
+| 2 IMU | Đặt giá nằm ngang đứng yên ≥30 s đo bias từ gz_mdps/1000. Dùng góc vuông giấy xoay cả giá ±90°, tối thiểu 3 lượt mỗi chiều; tích phân gyro đã trừ bias, hoặc yaw trong local-origin; giữ +Z lên. Mục tiêu đúng dấu, độ lệch tuyệt đối ≤5° mỗi lượt. | nav CSV, góc tham chiếu |
+| 3 CAN thật | Hai node normal, clock 250 kbit/s; xét cùng một cửa sổ ổn định ≥25 s; 500 frame **mỗi ID** ở 20 Hz danh định. Dùng bộ đếm trước/sau của cả hai bo, seq theo từng luồng, kiểm mất/lặp/overrun/bus-off/tx_fail. Không dùng TX enqueued thay RX. Không khẳng định sequence 0x200 hoặc RTT end-to-end; nếu không có trace bus đồng bộ, báo giới hạn biên cửa sổ và RTT: N/A. | #DIAG + CSV ESP + ảnh bus |
+| 4 GPS thật | Đặt antenna nơi thoáng; thu fix RMC hợp lệ liên tục ≥60 s; kiểm checksum và gps_valid/gps_used, phân biệt NO_FIX (RMC V) và ngõ UART không thấy byte. Nếu không có fix: ghi NO_FIX, không tự cấp địa chỉ thật. | raw #NMEA + #DIAG |
+| 5 DR2D host | Chạy analyze replay: 2 tuyến (thẳng và L) × mask 5/10/20 s, có sai lệch scale/bias đã khai báo. So sai số Euclid **pre-correction** với truth giải tích và cùng baseline giữ fix cuối. PASS nếu từng case chuyển outage/recovery và DR thấp hơn baseline theo kịch bản; không ngoại suy ra xe thật. | summary_synthetic.csv/trace |
+| 6 LIVE mask | Build theo từng thời lượng; cần fix trước và fix mới sau khi mở mask. Vẫn log #NMEA; kiểm OUTAGE, #REC, pre_chain_ok. Sai khác với GPS khi thu lại không mặc nhiên là sai số thật. | CSV, #REC, #NMEA |
+| 7 Lỗi/tái đồng bộ | ESP nhập `pause` + LF trong serial monitor (không mở capture cùng COM ESP); xem PA2. ≥200 ms từ gói wheel hợp lệ cuối → stale trong một chu kỳ 50 ms tiếp theo. Xoay/đưa nam châm lúc pause; `resume` hoặc reboot ESP khi F407 còn chạy. Mẫu đầu là baseline; count logic không nhảy. Dừng quay/đứng yên không có xung nhưng gói fresh phải **không** bị coi là mất CAN. | nav CSV/#DIAG, thời điểm thao tác |
+| 8 Rig đo thật | Xem dưới đây. Mục tiêu sai số độc lập ≤10% cho lượt đủ vòng đồng pha; báo riêng lượt dừng tùy ý và độ phân giải. | rig.csv + rig_eval + ảnh/video |
+
+**Rig nắp hộp:** nắp Ø60–80 mm đặt đứng, trục qua tâm, giá chữ U bằng bìa + ống hút làm bạc; 4 nam châm trên mặt bên cách đều 90°, cùng cực hướng về Hall đứng trên giá, không dán vào viền lăn. Gắn IMU trên giá, không trên bánh. Khe 2–3 mm chỉ là điểm bắt đầu; verify 4 cạnh mỗi vòng, phải nhả giữa nam châm. Rig có thể dùng CD/lõi băng keo có lỗ tâm nếu không khoan được. Không có rig: chỉ thử phần cứng xung, không gọi là đo mét.
+
+Đánh dấu và đo chu vi bằng dây. Lăn 3 vòng cùng pha × 3 lượt, đo khoảng cách bằng thước. 4 nam châm → dự kiến 12 **khoảng cạnh** mỗi lượt; không đếm mốc ban đầu hai lần. Hệ số = tổng d_ref / tổng ticks của 3 lượt cal. Tiếp tục 5 lượt độc lập (~0,5–1 m), ít nhất 3 cùng pha; 2 dừng bất kỳ, tách sai số lượng tử. Lập CSV cho tool rig. Để chạy chữ L, dừng rồi xoay cả giá/IMU 90° quanh mốc, không tạo xung giả lúc đổi hướng. Nếu không có quỹ đạo vật lý tin cậy thì chỉ báo cáo đo thẳng bằng rig và chữ L bằng replay. Đo tham chiếu lần test độc lập, không dùng GPS đặt yên làm ground truth centimet.
+
+**Bonus OLED (chờ đo):** sau khi CAN normal PASS, lắp OLED SPI 7 chân lúc đã rút nguồn; quan sát mode và số liệu khi nhận CAN, thử pause/resume và WAIT_FIX để thấy trạng thái không hợp lệ. So số đếm khung/gap cùng cửa sổ khi bật/tắt OLED; không suy ra timing đã PASS chỉ từ build. Chụp ảnh thật nếu hoạt động.

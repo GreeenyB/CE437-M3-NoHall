@@ -181,7 +181,7 @@ const catalogue={
  Hall:{index:'B',label:'Hall + nam châm',pulse:'Hall OUT',pin:'OUT Hall → GPIO32; pull-up 4,7 kΩ lên 3V3. VCC 3V3 (DRV5033) hoặc 5V (A3144); GND chung.',hint:'B · Hall và nam châm, cần cơ cấu quay và hiệu chuẩn. Chọn bản đồ không thay đổi nguồn LIVE.', scale:'25 mm/xung vẫn là quy ước cho demo; phải hiệu chuẩn nếu dùng bánh quay thật.',khoi:'ESP32 nhận xung Hall và nam châm, gửi CAN tốc độ sang STM32 xử lý GPS, IMU và DR2D; STM32 trả vị trí và trạng thái.',hoat_dong:'ESP32 đếm cạnh xuống từ Hall, gửi CAN tốc độ; STM32 xử lý CAN, IMU, GPS và DR2D, trả kết quả qua CAN, log UART, bộ hiển thị TFT và MQTT qua ESP32.'}
 };
 let active='noHall', focusReturn,dialogPlate=null;
-function variant(type,branch,dark){return './assets/ce437_M3_so_do_'+type+'_'+branch+(dark?'_dark':'')+'.png?v=atlas-v5.1';}
+function variant(type,branch,dark){return './assets/ce437_M3_so_do_'+type+'_'+branch+(dark?'_dark':'')+'.png?v=atlas-v5.1.1';}
 function isDark(){return document.documentElement.dataset.theme==='dark';}
 function syncImage(p){
  const img=p.querySelector('img'),src=p.querySelector('source'),type=p.dataset.mapPlate,dark=isDark();

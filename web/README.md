@@ -2,10 +2,10 @@
 
 Đích triển khai: **https://greenyb.cv/ce437/**. v5.1.1 đã triển khai sau lượt đóng gói RC; cache-bump ở commit `d2238a1`.
 
-- `index.html`, `ce437.css`, `ce437.js` — trang dashboard v5.1.1 (JS: `?v=atlas-v5.1.1`; CSS: `?v=atlas-v5.1`).
-- `assets/` — 4 sơ đồ khối/hoạt động, mỗi sơ đồ có bản sáng và bản `_dark` cho chế độ tối.
-- `fonts/` — WOFF2 tự host (Be Vietnam Pro, Bricolage Grotesque, JetBrains Mono) kèm giấy phép SIL OFL.
-- `README_CE437_WEB.md` — tài liệu chi tiết của web (schema telemetry, MQTT, QA, dark/light).
+- `index.html`, `ce437.css`, `ce437.js`: trang dashboard v5.1.1 (JS: `?v=atlas-v5.1.1`; CSS: `?v=atlas-v5.1`).
+- `assets/`: 4 sơ đồ khối/hoạt động, mỗi sơ đồ có bản sáng và bản `_dark` cho chế độ tối.
+- `fonts/`: WOFF2 tự host (Be Vietnam Pro, Bricolage Grotesque, JetBrains Mono) kèm giấy phép SIL OFL.
+- `README_CE437_WEB.md`: tài liệu chi tiết của web (schema telemetry, MQTT, QA, dark/light).
 
 ## Chạy thử local
 

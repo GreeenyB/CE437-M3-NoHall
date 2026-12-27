@@ -7,11 +7,11 @@
 static unsigned begin_calls, remaining, writes;static bool ready;
 bool tft_ready(void){return ready;}
 bool tft_rect_begin(uint16_t x,uint16_t y,uint16_t w,uint16_t h){
- assert(w>0&&h>0&&x+w<=320u&&y+h<=240u&&w*h<=192u&&remaining==0u);
+ assert(w>0&&h>0&&x+w<=320u&&y+h<=240u&&w*h<=256u&&remaining==0u);
  ++begin_calls;remaining=w*h;return true;
 }
-uint32_t tft_pixels(const uint16_t *rgb,uint32_t n){assert(rgb&&n<=192u&&n==remaining);remaining=0;++writes;return n;}
-uint32_t tft_solid(uint16_t c,uint32_t n){(void)c;assert(n<=192u&&n==remaining);remaining=0;++writes;return n;}
+uint32_t tft_pixels(const uint16_t *rgb,uint32_t n){assert(rgb&&n<=256u&&n==remaining);remaining=0;++writes;return n;}
+uint32_t tft_solid(uint16_t c,uint32_t n){(void)c;assert(n<=256u&&n==remaining);remaining=0;++writes;return n;}
 static void check_poll(uint32_t t){unsigned n=begin_calls;tft_hud_poll(t);assert(begin_calls-n<=1u&&remaining==0u);}
 int main(void){
  tft_hud_rows_t r; tft_hud_format(NULL,r);
@@ -28,24 +28,24 @@ int main(void){
  tft_hud_format(&s,r);assert(strstr(r[3],"STALE")&&strstr(r[4],"--")&&strstr(r[6],"--")&&strstr(r[8],"--"));
  tft_hud_init(); check_poll(0); assert(writes==0);
  ready=true; tft_hud_update(&s);
- /* 480 clear + 21 chars + 100 bars. All can finish in idle polling. */
- for(unsigned i=0;i<601;i++)check_poll(100);
- assert(writes==601);
- for(unsigned i=0;i<600;i++)check_poll(1099);
- assert(writes==601);
+ /* 20x15 tiles cover splash; hold measured from final drawn tile. */
+ for(unsigned i=0;i<300;i++)check_poll(UINT32_MAX-499u);
+ assert(writes==300);
+ for(unsigned i=0;i<600;i++)check_poll(499u); /* 999 ms across wrap */
+ assert(writes==300);
 #if CE437_TFT_SELFTEST
  for(unsigned i=0;i<2000;i++)check_poll(5000+i);
- assert(writes==601);
+ assert(writes==300);
 #else
- check_poll(1100);
- for(unsigned i=0;i<1000;i++)check_poll(1101+i);
- assert(writes==601+480+260);
+ check_poll(500u); /* 1000 ms */
+ for(unsigned i=0;i<1000;i++)check_poll(501+i);
+ assert(writes==600);
  unsigned last=writes;
  for(unsigned i=0;i<1000;i++)check_poll(3000+i);
  assert(writes==last);
  s.mode_valid=true;s.mode=1;tft_hud_update(&s);
  for(unsigned i=0;i<300;i++)check_poll(5000+i);
- assert(writes>last&&writes<last+260);
+ assert(writes>last&&writes<last+300);
 #endif
  puts("TFT HUD host assertions PASS");
 }

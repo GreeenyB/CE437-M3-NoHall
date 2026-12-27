@@ -1,6 +1,16 @@
 # Kiểm chứng phần mềm v2 (Dot cloud, Linux, 26/12/2026)
 
+**HUD PREMIUM 28/12/2026 (ưu tiên cập nhật này):** người dùng đã xác nhận HUD_FIX cũ hiển thị đúng trên kit. Bản Premium chỉ đổi renderer và layout, dùng tile 16×16 ≤256 pixel/lượt, giữ driver TFT nguyên byte; chưa nạp kit mới. Xem `CE437_HUD_DESIGN.md` và `HUD_FIX_FLASH_FIRST.md` ở thư mục gốc của ZIP. Các mô tả kích thước/trace v2 và HUD_FIX ở dưới là lịch sử; không suy thành số đo bản Premium.
+
 **Mục tiêu thiết bị STM32F407VET6**, LQFP100. Các build/test cloud là phần mềm, không flash/đo kit. Kết quả bring-up do người dùng báo cáo được tách riêng ở mục đầu.
+
+## HUD_FIX 28/12/2026 (Dot Cloud)
+- Base public source: commit `57916af1f1df9044bb4801c7b0f554e26d816250`, toàn bộ 51 file source trong bug ZIP khớp byte với base.
+- ARM GNU Toolchain 13.3.Rel1, GCC 13.3.1; build live/selftest/no-TFT đều PASS.
+- size (text/data/bss, B): live 22648/80/2184; selftest 22608/80/2180; no-TFT 19216/80/684.
+- 237 C checks + 12 Python + 2 HUD mock PASS. Test trace driver thật kết hợp renderer live PASS; 1342 cửa sổ hoàn tất, 224544 pixel, 239306 thao tác command/data giả lập. Test thay lại riêng cách ghi pair16 sai bị assert như kỳ vọng.
+- Disassembly `address16`: hai STRH tới 0x60080000; lệnh STRH tới 0x60000000, mỗi pixel STRH. Kiểm software, không phải bằng chứng logic analyzer.
+- Tester độc lập 14/14 màn PASS do người dùng xác nhận. **HUD_FIX cũ đã chạy trên kit; Premium chưa nạp kit**, ESP32 không đổi/không build lại; timing 20 Hz khi bật HUD vẫn chờ đo.
 
 ## Bản TFT v2 (bản vá theo self-test thực tế người dùng, 27/12/2026)
 
@@ -22,7 +32,7 @@ Host 237 C checks + 12 Python tests + hai mode TFT HUD mock assertions đều PA
 - ESP32 Serial báo `PCNT=OK TWAI=OK INPUT=PWM`; `rx_nav` và `tx_ok` tăng đều, xác nhận luồng CAN hai chiều đã hoạt động ở mức bring-up. Chưa có log/đo tỉ lệ mất khung hoặc hiệu chuẩn tốc độ/quãng đường để kết luận định lượng.
 - Wi-Fi hotspot 2,4 GHz kết nối, MQTT connected/publish enabled; web greenyb.cv/ce437 báo LIVE, tuổi gói gần nhất khoảng 0,4 s theo quan sát (không phải phép đo RTT).
 - Trong nhà chưa GPS fix: WAIT_FIX, x/y bỏ trống đúng thiết kế.
-- TFT v1 có đèn nền nhưng không hiện. Sau bản vá local `cmd/dat` gán rõ uint16_t và `pair16` ghi mỗi tham số địa chỉ 16-bit trong một lần, build `--tft-selftest` rồi nạp: chính người dùng xác nhận nhìn thấy dải màu và chữ CE437 M3 / LCD SELF-TEST. Gói v2 đưa đúng bản vá đó vào nguồn chính thức.
+- 27/12: người dùng báo self-test TFT v2 hiện chữ/dải màu. 28/12: HUD live v2 bị loạn, nhưng chương trình CAN vẫn chạy; người dùng xác nhận test màn độc lập theo SmartT (14/14 mẫu) PASS trên đúng kit. Bản vá HUD_FIX chuyển CASET/PASET sang bốn lần ghi halfword chứa từng byte cao/thấp mỗi trục, đồng thời khớp BTR/GPIO slew của tester. **HUD_FIX live đã được người dùng xác nhận hiển thị đúng; Premium chưa nạp/đo.**
 - **CHỜ ĐO THỰC TẾ**: HUD live sau bản vá, GPS ngoài trời, IMU/bias/yaw thực, rig/Hall (ngoài phạm vi NoHall), kiểm timeout/reset trên kit, timing 20 Hz khi có TFT hoặc mất mạng, sai số quỹ đạo và ảnh/log/video minh chứng. Bo đã ngắt sau lần self-test. Không có ảnh/log thực được đính kèm vào ZIP, không bịa số liệu.
 
 Các mục trở xuống là kết quả lịch sử các bản trước (trước báo cáo bring-up và bản vá v2).
@@ -58,8 +68,8 @@ Các kết quả sau là lịch sử trước khi thêm TFT.
 | Cấu hình | Program storage | Globals | Kết quả |
 |---|---:|---:|---|
 | PWM / WEB_ENABLE=1 / ENABLE_OLED=0 (mặc định) | 924.987 B (70%) | 46.972 B (14%) | PASS |
-| Hall / WEB_ENABLE=1 / ENABLE_OLED=0 | — | — | Chưa xác nhận trong lúc đóng ZIP |
-| PWM / WEB_ENABLE=0 / ENABLE_OLED=0 | — | — | Chưa xác nhận trong lúc đóng ZIP |
+| Hall / WEB_ENABLE=1 / ENABLE_OLED=0 | - | - | Chưa xác nhận trong lúc đóng ZIP |
+| PWM / WEB_ENABLE=0 / ENABLE_OLED=0 | - | - | Chưa xác nhận trong lúc đóng ZIP |
 
 Giới hạn build FQBN mặc định: 1.310.720 B program storage, 327.680 B static/dynamic memory compiler report. Các số là báo cáo linker; stack task/Wi-Fi heap lúc runtime, jitter 20 Hz và độ ổn định mạng cần đo sau khi nạp.
 

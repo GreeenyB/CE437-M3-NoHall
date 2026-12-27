@@ -112,14 +112,14 @@ ESP32 tránh dùng: GPIO6–11 (flash), các chân strapping (0, 2, 5, 12, 15) k
 
 | Chân IC | Nối tới | Ghi chú |
 |---|---|---|
-| 1 — D | TX của MCU tương ứng | PB9 (F407) hoặc GPIO25 (ESP32) |
-| 2 — GND | GND board tương ứng | Mass chung hai board |
-| 3 — VCC | 3V3 board tương ứng | **Không cấp 5 V**; tụ 100 nF gần IC nếu chưa có |
-| 4 — R | RX của MCU tương ứng | PB8 (F407) hoặc GPIO26 (ESP32) |
-| 5 — VREF | Không nối | Để hở |
-| 6 — CANL | CANL của module còn lại | Đi xoắn cặp với CANH |
-| 7 — CANH | CANH của module còn lại | Không nối chéo H/L |
-| 8 — RS | GND | Normal/high-speed nếu module đưa chân này ra |
+| 1 - D | TX của MCU tương ứng | PB9 (F407) hoặc GPIO25 (ESP32) |
+| 2 - GND | GND board tương ứng | Mass chung hai board |
+| 3 - VCC | 3V3 board tương ứng | **Không cấp 5 V**; tụ 100 nF gần IC nếu chưa có |
+| 4 - R | RX của MCU tương ứng | PB8 (F407) hoặc GPIO26 (ESP32) |
+| 5 - VREF | Không nối | Để hở |
+| 6 - CANL | CANL của module còn lại | Đi xoắn cặp với CANH |
+| 7 - CANH | CANH của module còn lại | Không nối chéo H/L |
+| 8 - RS | GND | Normal/high-speed nếu module đưa chân này ra |
 
 - Đây là số chân **IC**; module có thể in nhãn `CTX/CRX` hoặc `D/R`. Xem đúng silkscreen trước khi cắm.
 - Kết thúc bus: **một điện trở 120 Ω giữa CANH–CANL ở mỗi đầu** (2 đầu = 2 điện trở).
@@ -209,7 +209,7 @@ Thứ tự test:
 2. Jumper nguồn, BOOT0 = 0, chân SWD/VTref, điện áp cấp module (GPS/MPU/Hall).
 3. Điện trở kết thúc CAN (60 Ω khi tắt nguồn), đúng chiều TX/RX/H/L, không ngắn mạch.
 4. Loại Hall thực có (DRV5033/A3144/module khác) và mức áp ngõ ra.
-5. Loại ESP32 DevKit thực (ESP32-WROOM hay S3/C3) — nếu khác, chân TWAI/PCNT có thể phải đổi.
+5. Loại ESP32 DevKit thực (ESP32-WROOM hay S3/C3), nếu khác, chân TWAI/PCNT có thể phải đổi.
 
 Nếu bất kỳ điểm nào chưa rõ, dừng đấu dây để xác minh trước.
 

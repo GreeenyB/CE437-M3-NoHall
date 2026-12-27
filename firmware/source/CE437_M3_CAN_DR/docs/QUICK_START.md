@@ -1,5 +1,9 @@
 # Bắt đầu từ Windows
 
+**HUD PREMIUM 28/12/2026 (ưu tiên cập nhật này):** người dùng đã xác nhận HUD_FIX cũ hiển thị đúng trên kit. Bản Premium chỉ đổi renderer và layout, dùng tile 16×16 ≤256 pixel/lượt, giữ driver TFT nguyên byte; chưa nạp kit mới. Xem `CE437_HUD_DESIGN.md` và `HUD_FIX_FLASH_FIRST.md` ở thư mục gốc của ZIP. Các mô tả kích thước/trace v2 và HUD_FIX ở dưới là lịch sử; không suy thành số đo bản Premium.
+
+**HUD_FIX 28/12:** tester độc lập đã PASS cả 14/14 mẫu trên kit; có sẵn BIN STM32 live đã sửa trong gói. Thao tác nhanh xem `../../HUD_FIX_FLASH_FIRST.md`. Không cần flash lại ESP32. Phiên bản HUD_FIX chưa được thử trên board.
+
 Giải nén nguyên cây vào `D:\UIT\CE437\DoAn\CE437_M3_CAN_DR`. Sao lưu/đổi tên thư mục M3 v1 cũ trước rồi giải nén (không trộn cây v1/v2). M1/M2 gốc giữ nguyên. Thư mục ngang cấp CE437_Bench_F407VE là lựa chọn M1 bench retarget riêng; không cần khi chạy M3. Chạy PowerShell tại thư mục có README. Python 3.13, host GCC trên PATH (nếu chưa: `$env:HOST_CC = 'C:\...\gcc.exe'` và thêm thư mục MSYS2 bin vào PATH). ARM GCC 13.3.1, objcopy, size phải cùng bộ; thêm thư mục bin của STM32CubeIDE vào PATH. Hoặc đặt `$env:CROSS_COMPILE = 'D:\...\bin\arm-none-eabi-'`. Lệnh lập trình không cần Internet sau khi toolchain, Arduino core và các thư viện cần cho chế độ đã có.
 
 ```powershell
@@ -16,7 +20,7 @@ Nếu `gcc` không có trên PATH, đặt thêm `$env:CC=$env:HOST_CC` cho runne
 - `firmware --local-origin`: lượt PWM giả lập trên bàn, tọa độ tương đối quy ước; ELF ở build/f407ve_tft_local; không kết hợp mask. Đặt heading ban đầu, canh +X và giữ cố định cho tới khi có IMU + wheel. Khi reset, gốc mới. Không dùng số liệu này để nói đã có GPS.
 - `firmware --loopback`: silent internal gửi/nhận thử 0x100 nội bộ và in `#LOOPBACK` trên PA2; không chứng minh CANH/CANL; ELF ở build/f407ve_loopback_tft. Trở về default normal để dùng ESP.
 
-**ESP32 — bản NoHall:** Arduino-ESP32 **3.3.11**, ESP32 Dev Module (classic WROOM). Mở `esp32_speed_ecu/esp32_speed_ecu.ino` trực tiếp bằng Arduino IDE; mặc định đã đặt `INPUT_MODE_HALL=0`, `ENABLE_OLED=0`. Không cần thư viện OLED. Với `WEB_ENABLE=1` mặc định, cần PubSubClient 2.8; thư viện WiFi đi kèm core. Không đổi dây nối. Dùng CLI nếu muốn:
+**ESP32, bản NoHall:** Arduino-ESP32 **3.3.11**, ESP32 Dev Module (classic WROOM). Mở `esp32_speed_ecu/esp32_speed_ecu.ino` trực tiếp bằng Arduino IDE; mặc định đã đặt `INPUT_MODE_HALL=0`, `ENABLE_OLED=0`. Không cần thư viện OLED. Với `WEB_ENABLE=1` mặc định, cần PubSubClient 2.8; thư viện WiFi đi kèm core. Không đổi dây nối. Dùng CLI nếu muốn:
 
 ```powershell
 $cli = 'D:\UIT\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe'
@@ -94,5 +98,5 @@ Chỉ tham khảo nếu làm rig vật lý ở nhánh B sau này (không áp d�
 - ESP32 Serial báo `PCNT=OK TWAI=OK INPUT=PWM`; `rx_nav` và `tx_ok` tăng đều, xác nhận luồng CAN hai chiều đã hoạt động ở mức bring-up. Chưa có log/đo tỉ lệ mất khung hoặc hiệu chuẩn tốc độ/quãng đường để kết luận định lượng.
 - Wi-Fi hotspot 2,4 GHz kết nối, MQTT connected/publish enabled; web greenyb.cv/ce437 báo LIVE, tuổi gói gần nhất khoảng 0,4 s theo quan sát (không phải phép đo RTT).
 - Trong nhà chưa GPS fix: WAIT_FIX, x/y bỏ trống đúng thiết kế.
-- TFT v1 có đèn nền nhưng không hiện. Sau bản vá local `cmd/dat` gán rõ uint16_t và `pair16` ghi mỗi tham số địa chỉ 16-bit trong một lần, build `--tft-selftest` rồi nạp: chính người dùng xác nhận nhìn thấy dải màu và chữ CE437 M3 / LCD SELF-TEST. Gói v2 đưa đúng bản vá đó vào nguồn chính thức.
+- 27/12: người dùng báo self-test TFT v2 hiện chữ/dải màu. 28/12: HUD live v2 bị loạn, nhưng chương trình CAN vẫn chạy; người dùng xác nhận test màn độc lập theo SmartT (14/14 mẫu) PASS trên đúng kit. Bản vá HUD_FIX chuyển CASET/PASET sang bốn lần ghi halfword chứa từng byte cao/thấp mỗi trục, đồng thời khớp BTR/GPIO slew của tester. **HUD_FIX live đã được người dùng xác nhận hiển thị đúng; Premium chưa nạp/đo.**
 - **CHỜ ĐO THỰC TẾ**: HUD live sau bản vá, GPS ngoài trời, IMU/bias/yaw thực, rig/Hall (ngoài phạm vi NoHall), kiểm timeout/reset trên kit, timing 20 Hz khi có TFT hoặc mất mạng, sai số quỹ đạo và ảnh/log/video minh chứng. Bo đã ngắt sau lần self-test. Không có ảnh/log thực được đính kèm vào ZIP, không bịa số liệu.

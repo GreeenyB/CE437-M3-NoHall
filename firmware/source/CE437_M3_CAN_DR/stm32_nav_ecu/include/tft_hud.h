@@ -36,7 +36,7 @@ void tft_hud_init(void);
 /* Call at ~4Hz from the 20Hz application after computing valid/fresh flags. */
 void tft_hud_update(const tft_hud_snapshot_t *s);
 /* Call opportunistically in idle loop, after estimator and CAN work.
-   Performs at most one write of <=192 pixels; never waits for millis. */
+   Performs at most one 16x16 tile write of <=256 pixels; never waits for millis. */
 void tft_hud_poll(uint32_t now_ms);
 
 #endif

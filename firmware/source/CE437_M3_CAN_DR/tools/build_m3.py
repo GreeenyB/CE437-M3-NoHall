@@ -33,6 +33,13 @@ def host():
         run(cc,"-std=c11","-O2","-Wall","-Wextra","-Werror","-I"+str(NAV/"include"),
             f"-DCE437_TFT_SELFTEST={selftest}", NAV/"src/tft_hud.c", ROOT/"tests/test_tft_hud.c", "-o",binary)
         run(binary)
+    # Compile the real TFT driver against a halfword MMIO trace, then use the
+    # live renderer on the same bus receiver to detect incorrect CASET/PASET.
+    binary=out/("tft_driver_trace"+(".exe" if os.name=="nt" else ""))
+    run(cc,"-std=c11","-O2","-Wall","-Wextra","-Werror","-I"+str(NAV/"include"),
+        "-DCE437_TFT_PROFILE_F4VE_V2_J1=1","-DCE437_TFT_TRACE_TEST=1","-DCE437_TFT_SELFTEST=0",
+        NAV/"src/tft_f4ve.c",NAV/"src/tft_hud.c",ROOT/"tests/test_tft_driver_trace.c","-o",binary)
+    run(binary)
     suite=unittest.defaultTestLoader.discover(str(ROOT/"tests"),"test_*.py")
     if not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful():raise SystemExit(1)
 def firmware(a):

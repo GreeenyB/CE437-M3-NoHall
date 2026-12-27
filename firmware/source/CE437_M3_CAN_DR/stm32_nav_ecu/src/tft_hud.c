@@ -160,118 +160,216 @@ void tft_hud_format(const tft_hud_snapshot_t *s,tft_hud_rows_t rows)
 #endif
 }
 
-typedef enum {CLEAR_SPLASH,SPLASH_TITLE,SPLASH_BARS,SPLASH_HOLD,CLEAR_HUD,SHOW_HUD} phase_t;
+/* Each transfer is one 16x16 tile. Full scene paints once on a transition.
+   A pending snapshot is latched between dirty batches; rapid count changes
+   cannot restart a partially painted batch. No target framebuffer. */
+#define TILE 16u
+#define TX (HUD_W/TILE)
+#define TY (HUD_H/TILE)
+#define NT (TX*TY)
+#define RGB(r,g,b) ((uint16_t)((((r)&248u)<<8)|(((g)&252u)<<3)|((b)>>3)))
+#define NAVY RGB(8,18,32)
+#define PANEL RGB(15,31,49)
+#define BAND RGB(19,39,59)
+#define LINE RGB(42,66,89)
+#define INK RGB(235,245,255)
+#define SUB RGB(139,167,188)
+#define TEAL RGB(61,222,215)
+#define GOLD RGB(255,190,80)
+#define GOOD RGB(88,216,147)
+#define BAD RGB(255,102,111)
+#define TEAL_DARK RGB(15,64,69)
+#define AMBER_DARK RGB(69,47,22)
+#define GREEN_DARK RGB(20,61,51)
+#define RED_DARK RGB(71,30,44)
+_Static_assert(HUD_W%TILE==0 && HUD_H%TILE==0 && TILE*TILE<=TFT_CHUNK_PIXELS,"tile must fit bus");
+typedef enum {SPLASH, SPLASH_HOLD, LIVE} phase_t;
 static phase_t phase;
-static unsigned clear_step,splash_char,bar_step,scan_cell;
 static uint32_t splash_done_ms;
-static bool hud_pending;
-static tft_hud_rows_t wanted,shown;
-static uint16_t wanted_color[TFT_HUD_ROWS],shown_color[TFT_HUD_ROWS][TFT_HUD_COLS];
-static uint16_t pixels[CELL_X*CELL_Y];
+static uint8_t dirty[(NT+7u)/8u];
+static unsigned dirty_count,cursor;
+static unsigned tile_x,tile_y;
+static uint16_t pixel[TILE*TILE];
+static tft_hud_rows_t current,latest;
+static bool pending;
 
-static bool solid(uint16_t x,uint16_t y,uint16_t w,uint16_t h,uint16_t color)
-{
-    uint32_t n=(uint32_t)w*h;
-    if(n>CELL_X*CELL_Y||!tft_rect_begin(x,y,w,h)) return false;
-    return tft_solid(color,n)==n;
+static void mark_tile(unsigned i){
+    uint8_t bit=(uint8_t)(1u<<(i%8u));
+    if(!(dirty[i/8u]&bit)){dirty[i/8u]|=bit;++dirty_count;}
 }
-static bool draw_cell(uint16_t x,uint16_t y,char c,uint16_t fg)
-{
-    for(unsigned yy=0; yy<CELL_Y; yy++) {
-        uint8_t bits=glyph(c,yy/2u);
-        for(unsigned xx=0;xx<CELL_X;xx++) {
-            unsigned bit=xx/2u;
-            pixels[yy*CELL_X+xx]=(bit<5u&&(bits&(1u<<(4u-bit))))?fg:BG;
+static void mark_rect(unsigned x,unsigned y,unsigned w,unsigned h){
+    for(unsigned r=y/TILE;r<=(y+h-1u)/TILE;r++)
+        for(unsigned c=x/TILE;c<=(x+w-1u)/TILE;c++)mark_tile(r*TX+c);
+}
+static void mark_all(void){
+    memset(dirty,0,sizeof dirty);dirty_count=0;cursor=0;
+    for(unsigned i=0;i<NT;i++)mark_tile(i);
+}
+static bool intersects(unsigned x,unsigned y,unsigned w,unsigned h){
+    return x<tile_x+TILE && y<tile_y+TILE && x+w>tile_x && y+h>tile_y;
+}
+static void rect(unsigned x,unsigned y,unsigned w,unsigned h,uint16_t color){
+    if(!w||!h||!intersects(x,y,w,h))return;
+    unsigned ax=x>tile_x?x:tile_x, ay=y>tile_y?y:tile_y;
+    unsigned bx=x+w<tile_x+TILE?x+w:tile_x+TILE;
+    unsigned by=y+h<tile_y+TILE?y+h:tile_y+TILE;
+    for(unsigned yy=ay;yy<by;yy++)for(unsigned xx=ax;xx<bx;xx++)
+        pixel[(yy-tile_y)*TILE+xx-tile_x]=color;
+}
+static void panel(unsigned x,unsigned y,unsigned w,unsigned h,uint16_t fill){
+    rect(x,y,w,h,LINE);rect(x+1,y+1,w-2,h-2,fill);
+}
+static void text(unsigned x,unsigned y,const char*s,unsigned scale,uint16_t color){
+    unsigned n=(unsigned)strlen(s), cw=6u*scale;
+    if(!n||!intersects(x,y,n*cw,7u*scale))return;
+    for(unsigned j=0;j<n;j++){
+        unsigned cx=x+j*cw;
+        if(!intersects(cx,y,5u*scale,7u*scale))continue;
+        for(unsigned yy=0;yy<7;yy++){
+            if(y+yy*scale>=tile_y+TILE||y+(yy+1u)*scale<=tile_y)continue;
+            uint8_t bits=glyph(s[j],yy);
+            for(unsigned xx=0;xx<5;xx++)if(bits&(1u<<(4u-xx)))
+                rect(cx+xx*scale,y+yy*scale,scale,scale,color);
         }
     }
-    if(!tft_rect_begin(x,y,CELL_X,CELL_Y)) return false;
-    return tft_pixels(pixels,CELL_X*CELL_Y)==CELL_X*CELL_Y;
 }
+static void centered(unsigned x,unsigned y,unsigned w,const char*s,unsigned scale,uint16_t color){
+    unsigned n=(unsigned)strlen(s);
+    if(n*scale*6u<=w)text(x+(w-n*scale*6u)/2u,y,s,scale,color);
+}
+static unsigned slice(char out[TFT_HUD_COLS+1],const char *s,unsigned cap){
+    unsigned n=0;
+    while(s[n]&&n<cap&&n<TFT_HUD_COLS){out[n]=s[n];++n;}
+    while(n&&out[n-1]==' ')--n;
+    out[n]=0;return n;
+}
+static bool same(const char *a,const char *b){return strcmp(a,b)==0;}
+static void mode_style(const char*s,uint16_t*fg,uint16_t*bg){
+    *fg=SUB;*bg=BAND;
+    if(same(s,"GPS_TRACK")){*fg=GOOD;*bg=GREEN_DARK;}
+    else if(same(s,"RECOVERY")){*fg=TEAL;*bg=TEAL_DARK;}
+    else if(same(s,"WAIT_FIX")||same(s,"OUTAGE")){*fg=GOLD;*bg=AMBER_DARK;}
+}
+static void metric(unsigned x,unsigned y,const char*label,unsigned row,const char *suffix){
+    panel(x,y,150,31,PANEL);
+    text(x+8,y+4,label,1,SUB);
+    char v[TFT_HUD_COLS+1];const char*s=current[row]+6;
+    const char *end=suffix?strstr(s,suffix):NULL;
+    unsigned n=slice(v,s,end?(unsigned)(end-s):TFT_HUD_COLS);
+    unsigned sc=n*12u<=134u?2u:1u;
+    text(x+8,y+14+(sc==1?3u:0u),v,sc,same(v,"--")?SUB:INK);
+}
+static void stat(unsigned x,unsigned w,const char*label,const char*value,uint16_t color,const char*age){
+    panel(x,111,w,42,PANEL);
+    text(x+8,117,label,1,SUB);
+    unsigned n=(unsigned)strlen(value),sc=n*12u<=w-16u?2u:1u;
+    text(x+8,age?128u:130u,value,sc,color);
+    if(age)text(x+8,143,age,1,SUB);
+}
+static void live_tile(void){
+    rect(0,0,HUD_W,HUD_H,NAVY);
+    /* Header: brand, nav role and a fixed-width state chip. */
+    rect(8,8,3,24,TEAL);
+    text(17,8,"CE437 M3",2,INK);
+    text(17,27,"NAV ECU / CAN",1,SUB);
+    char mode[TFT_HUD_COLS+1];slice(mode,current[1]+6,TFT_HUD_COLS);
+    uint16_t mode_fg,mode_bg;mode_style(mode,&mode_fg,&mode_bg);
+    rect(157,8,155,27,LINE);rect(158,9,153,25,mode_bg);
+    centered(158,15,153,mode,2,mode_fg);
 
-static void choose_colors(const tft_hud_snapshot_t *s)
-{
-    for(unsigned i=0;i<TFT_HUD_ROWS;i++) wanted_color[i]=FG;
-    wanted_color[0]=CYAN;
-    wanted_color[9]=MUTED;
-    if(!s) {
-        wanted_color[1]=MUTED;wanted_color[2]=MUTED;wanted_color[3]=MUTED;
-        return;
+    /* Hero: true mm/s to cm/s conversion is still the canonical formatter. */
+    panel(8,43,304,62,BAND);
+    text(16,49,"SPEED",1,TEAL);
+    text(248,49,"20 HZ LOOP",1,SUB);
+    char speed[TFT_HUD_COLS+1];const char*s=current[6]+6;
+    const char *u=strstr(s," CM/S");
+    slice(speed,s,u?(unsigned)(u-s):TFT_HUD_COLS);
+    text(16,61,speed,5,same(speed,"--")?SUB:INK);
+    text(230,77,"CM/S",2,SUB);
+
+    /* Status cards. Invalid data inherits exactly the canonical row values. */
+    char gps[TFT_HUD_COLS+1],age[TFT_HUD_COLS+1],can[TFT_HUD_COLS+1],wheel[TFT_HUD_COLS+1];
+    s=current[2]+6;u=strstr(s," AGE ");
+    slice(gps,s,u?(unsigned)(u-s):TFT_HUD_COLS);
+    unsigned age_n=slice(age,u?u+1:"AGE --",TFT_HUD_COLS);
+    /* The 26-col compatibility row can drop only the final S at UINT32_MAX
+       with NO FIX; the card has room for the complete unit. */
+    if(age_n&&age_n<TFT_HUD_COLS&&age[age_n-1]>='0'&&age[age_n-1]<='9'){
+        age[age_n++]='S';age[age_n]=0;
     }
-    wanted_color[1]=!s->mode_valid?MUTED:(s->mode==1u?GREEN:AMBER);
-    wanted_color[2]=s->gps_fix?GREEN:AMBER;
-    wanted_color[3]=s->can_ok?GREEN:RED;
+    s=current[3]+6;u=strstr(s," WHEEL ");
+    slice(can,s,u?(unsigned)(u-s):TFT_HUD_COLS);
+    slice(wheel,u?u+7:"--",TFT_HUD_COLS);
+    stat(8,116,"GPS",gps,same(gps,"FIX")?GOOD:(same(gps,"--")?SUB:GOLD),age);
+    stat(128,90,"CAN",can,same(can,"OK")?GOOD:(same(can,"--")?SUB:BAD),NULL);
+    stat(222,90,"WHEEL",wheel,same(wheel,"OK")?GOOD:SUB,NULL);
+
+    metric(8,158,"X / M",4," M");
+    metric(162,158,"Y / M",5," M");
+    metric(8,193,"YAW / MRAD",7," MRAD");
+    metric(162,193,"COUNT",8,NULL);
+    rect(8,228,304,1,LINE);
+    char src[TFT_HUD_COLS+1];slice(src,current[9],TFT_HUD_COLS);
+    text(8,232,src,1,GOLD);
+    text(254,232,"CE437 M3",1,SUB);
 }
-void tft_hud_init(void)
-{
-    phase=CLEAR_SPLASH;clear_step=splash_char=bar_step=scan_cell=0;
-    memset(shown,'\0',sizeof shown);
-    memset(shown_color,0,sizeof shown_color);
-    tft_hud_format(NULL,wanted);
-    choose_colors(NULL);
-    hud_pending=true;
+static void splash_tile(void){
+    rect(0,0,HUD_W,HUD_H,NAVY);
+    rect(8,8,304,224,LINE);rect(9,9,302,222,NAVY);
+    rect(17,17,36,4,TEAL);
+    text(17,27,"CE437 / EMBEDDED SYSTEMS",1,SUB);
+    centered(8,64,304,"CE437",5,INK);
+    centered(8,110,304,"M3 NAV ECU",2,TEAL);
+    centered(8,137,304,"LCD SELF-TEST",2,INK);
+    static const uint16_t bars[]={0xf800,0x07e0,0x001f,0xffff,0xffe0,0x07ff,0xf81f,0};
+    for(unsigned i=0;i<8u;i++){rect(24+i*34u,177,34,16,LINE);rect(25+i*34u,178,32,14,bars[i]);}
+    centered(8,210,304,"STM32F407VET6",1,SUB);
 }
-void tft_hud_update(const tft_hud_snapshot_t *s)
-{
-    tft_hud_format(s,wanted);
-    choose_colors(s);
-    hud_pending=true;
+static void latch(void){
+    if(!pending)return;
+    if(strcmp(current[1],latest[1]))mark_rect(157,8,155,27);
+    if(strcmp(current[2],latest[2]))mark_rect(16,128,100,23);
+    if(strcmp(current[3],latest[3])){mark_rect(136,130,74,14);mark_rect(230,130,74,14);}
+    if(strcmp(current[4],latest[4]))mark_rect(16,172,134,14);
+    if(strcmp(current[5],latest[5]))mark_rect(170,172,134,14);
+    if(strcmp(current[6],latest[6]))mark_rect(16,61,210,35);
+    if(strcmp(current[7],latest[7]))mark_rect(16,207,134,14);
+    if(strcmp(current[8],latest[8]))mark_rect(170,207,134,14);
+    if(strcmp(current[9],latest[9]))mark_rect(8,228,304,12);
+    memcpy(current,latest,sizeof current);pending=false;
 }
-void tft_hud_poll(uint32_t now_ms)
-{
-    /* The driver is write-only; ready means initialization writes issued,
-       not panel identity or optical validation. */
-    if(!tft_ready()) return;
-    if(phase==CLEAR_SPLASH||phase==CLEAR_HUD) {
-        uint16_t x=(uint16_t)((clear_step%2u)*STRIP);
-        uint16_t y=(uint16_t)(clear_step/2u);
-        if(solid(x,y,STRIP,1u,BG)&&++clear_step==HUD_H*2u) {
-            clear_step=0;
-            phase=(phase==CLEAR_SPLASH)?SPLASH_TITLE:SHOW_HUD;
-        }
+void tft_hud_init(void){
+    phase=SPLASH;splash_done_ms=0;pending=false;
+    tft_hud_format(NULL,current);memcpy(latest,current,sizeof current);
+    mark_all();
+}
+void tft_hud_update(const tft_hud_snapshot_t *s){
+    tft_hud_format(s,latest);pending=true;
+}
+void tft_hud_poll(uint32_t now_ms){
+    if(!tft_ready())return;
+    if(phase==SPLASH_HOLD){
+#if CE437_TFT_SELFTEST
         return;
-    }
-    if(phase==SPLASH_TITLE) {
-        static const char title[]="CE437 M3";
-        static const char sub[]="LCD SELF-TEST";
-        unsigned n1=sizeof title-1u,n2=sizeof sub-1u;
-        unsigned j=splash_char<n1?splash_char:splash_char-n1;
-        unsigned count=splash_char<n1?n1:n2;
-        char c=splash_char<n1?title[j]:sub[j];
-        uint16_t x=(uint16_t)((HUD_W-count*CELL_X)/2u+j*CELL_X);
-        uint16_t y=(uint16_t)(splash_char<n1?34u:61u);
-        if(draw_cell(x,y,c,splash_char<n1?CYAN:FG)&&++splash_char==n1+n2)
-            phase=SPLASH_BARS;
-        return;
-    }
-    if(phase==SPLASH_BARS) {
-        static const uint16_t bars[5]={RED,GREEN,0x001Fu,FG,AMBER};
-        unsigned band=bar_step/20u,dy=(bar_step%20u)*3u;
-        if(solid((uint16_t)(20u+56u*band),(uint16_t)(110u+dy),56u,3u,bars[band])
-                &&++bar_step==100u) {
-            phase=SPLASH_HOLD;splash_done_ms=now_ms;
-        }
-        return;
-    }
-    if(phase==SPLASH_HOLD) {
-        #if !CE437_TFT_SELFTEST
-        if((uint32_t)(now_ms-splash_done_ms)>=1000u) {phase=CLEAR_HUD;clear_step=0;}
+#else
+        if((uint32_t)(now_ms-splash_done_ms)<1000u)return;
+        phase=LIVE;latch();mark_all();
 #endif
-        return;
     }
-    /* One changed character per call; rotating cursor prevents a frequently
-       changing top row from starving lower rows. 260 comparisons max. */
-    if(!hud_pending) return;
-    const unsigned cells=TFT_HUD_ROWS*TFT_HUD_COLS;
-    for(unsigned i=0;i<cells;i++) {
-        unsigned at=scan_cell;
-        scan_cell=(scan_cell+1u)%cells;
-        unsigned r=at/TFT_HUD_COLS,c=at%TFT_HUD_COLS;
-        if(shown[r][c]==wanted[r][c]&&shown_color[r][c]==wanted_color[r]) continue;
-        if(draw_cell((uint16_t)(ROW_X+c*CELL_X),(uint16_t)(ROW_Y+r*ROW_PITCH),
-                    wanted[r][c],wanted_color[r])) {
-            shown[r][c]=wanted[r][c];shown_color[r][c]=wanted_color[r];
+    if(!dirty_count && phase==LIVE)latch();
+    if(!dirty_count)return;
+    /* The cursor progresses across dirty tiles independent of producer updates. */
+    unsigned i=cursor;
+    for(unsigned n=0;n<NT;n++,i=(i+1u)%NT){
+        uint8_t bit=(uint8_t)(1u<<(i%8u));
+        if(!(dirty[i/8u]&bit))continue;
+        tile_x=(i%TX)*TILE;tile_y=(i/TX)*TILE;
+        if(phase==SPLASH)splash_tile();else live_tile();
+        if(tft_rect_begin((uint16_t)tile_x,(uint16_t)tile_y,TILE,TILE)&&
+           tft_pixels(pixel,TILE*TILE)==TILE*TILE){
+            dirty[i/8u]&=(uint8_t)~bit;--dirty_count;cursor=(i+1u)%NT;
+            if(!dirty_count&&phase==SPLASH){phase=SPLASH_HOLD;splash_done_ms=now_ms;}
         }
-        return;
+        return; /* precisely one window / at most 256 RGB565 pixels per poll */
     }
-    hud_pending=false;
 }

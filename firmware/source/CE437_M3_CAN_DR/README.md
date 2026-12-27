@@ -1,5 +1,9 @@
 # CE437 M3 • Hai ECU CAN ước lượng quỹ đạo 2D
 
+**HUD PREMIUM 28/12/2026 (ưu tiên cập nhật này):** người dùng đã xác nhận HUD_FIX cũ hiển thị đúng trên kit. Bản Premium chỉ đổi renderer và layout, dùng tile 16×16 ≤256 pixel/lượt, giữ driver TFT nguyên byte; chưa nạp kit mới. Xem `CE437_HUD_DESIGN.md` và `HUD_FIX_FLASH_FIRST.md` ở thư mục gốc của ZIP. Các mô tả kích thước/trace v2 và HUD_FIX ở dưới là lịch sử; không suy thành số đo bản Premium.
+
+**Cập nhật HUD_FIX 28/12/2026 (ưu tiên hướng dẫn này):** tester màn độc lập 14/14 mẫu PASS trên kit theo xác nhận của chủ kit; HUD live v2 cũ bị loạn. Driver mới dùng CASET/PASET tách bốn byte thành bốn halfword, đồng thời khớp BTR và OSPEEDR của tester. HUD_FIX cũ đã hiển thị đúng; Premium chưa kiểm trên board. Dùng BIN live sẵn trong `build/f407ve_tft/`; xem `../HUD_FIX_FLASH_FIRST.md`. ESP32 giữ nguyên.
+
 **ESP32 đo xung. STM32F407VET6 tính vị trí.** Đây là hệ thống hai ECU mô hình trên bàn, không giải mã CAN của ô tô thương mại. Bản phát hành không kèm log thô chạy trên bo, tọa độ hoặc sai số thực địa; các xác nhận bring-up dưới đây là do người dùng báo cáo. Các ví dụ REPLAY là tín hiệu tổng hợp có nhãn.
 
 ```
@@ -43,7 +47,7 @@ DRV5033 chạy 3,3 V; A3144 rời thường cần 5 V. OUT open-drain/collector 
 
 ### TFT ILI9341 3.2 inch (STM32, mặc định bật)
 
-Cùng board/shield mà người dùng xác nhận đã chạy SmartT_V2_2_GrandFinal. Driver FSMC16 bare-metal theo pin map/chuỗi lệnh thật từ SmartT `lcd.c/lcd_bus.c`, không đổi HSI16 hoặc dây ngoài. Init theo thời gian (không HAL_Delay), một lần ghi tối đa 192 pixel ở HUD, không full framebuffer; trong loop chỉ chạy khi chưa đến tick 50 ms và còn ≥5 ms. Chụp snapshot từ STM32 mỗi 250 ms; redraw ký tự đổi. TFT self-test hiện màu và chữ sau bản vá 16-bit đã được người dùng xác nhận ngày 27/12; HUD live/timing chưa kiểm trên bo. Lệnh mặc định `firmware` → build/f407ve_tft; `firmware --tft-selftest` giữ splash; `firmware --no-tft` fallback không đụng FSMC hay chân màn. Xem [TFT_F4VE](docs/TFT_F4VE.md).
+Cùng board/shield mà người dùng xác nhận đã chạy SmartT_V2_2_GrandFinal. Driver FSMC16 bare-metal theo pin map/chuỗi lệnh thật từ SmartT `lcd.c/lcd_bus.c`, không đổi HSI16 hoặc dây ngoài. Init theo thời gian (không HAL_Delay), một lần ghi tối đa 256 pixel ở HUD, không full framebuffer; trong loop chỉ chạy khi chưa đến tick 50 ms và còn ≥5 ms. Chụp snapshot từ STM32 mỗi 250 ms; redraw tile giao vùng dữ liệu đổi. TFT self-test hiện màu và chữ sau bản vá 16-bit đã được người dùng xác nhận ngày 27/12; HUD live/timing chưa kiểm trên bo. Lệnh mặc định `firmware` → build/f407ve_tft; `firmware --tft-selftest` giữ splash; `firmware --no-tft` fallback không đụng FSMC hay chân màn. Xem [TFT_F4VE](docs/TFT_F4VE.md).
 
 ### Một chu kỳ STM32
 
@@ -94,5 +98,5 @@ Nguồn đối chiếu: [ST STM32F407VE](https://www.st.com/en/microcontrollers-
 - ESP32 Serial báo `PCNT=OK TWAI=OK INPUT=PWM`; `rx_nav` và `tx_ok` tăng đều, xác nhận luồng CAN hai chiều đã hoạt động ở mức bring-up. Chưa có log/đo tỉ lệ mất khung hoặc hiệu chuẩn tốc độ/quãng đường để kết luận định lượng.
 - Wi-Fi hotspot 2,4 GHz kết nối, MQTT connected/publish enabled; web greenyb.cv/ce437 báo LIVE, tuổi gói gần nhất khoảng 0,4 s theo quan sát (không phải phép đo RTT).
 - Trong nhà chưa GPS fix: WAIT_FIX, x/y bỏ trống đúng thiết kế.
-- TFT v1 có đèn nền nhưng không hiện. Sau bản vá local `cmd/dat` gán rõ uint16_t và `pair16` ghi mỗi tham số địa chỉ 16-bit trong một lần, build `--tft-selftest` rồi nạp: chính người dùng xác nhận nhìn thấy dải màu và chữ CE437 M3 / LCD SELF-TEST. Gói v2 đưa đúng bản vá đó vào nguồn chính thức.
+- 27/12: người dùng báo self-test TFT v2 hiện chữ/dải màu. 28/12: HUD live v2 bị loạn, nhưng chương trình CAN vẫn chạy; người dùng xác nhận test màn độc lập theo SmartT (14/14 mẫu) PASS trên đúng kit. Bản vá HUD_FIX chuyển CASET/PASET sang bốn lần ghi halfword chứa từng byte cao/thấp mỗi trục, đồng thời khớp BTR/GPIO slew của tester. **HUD_FIX live đã được người dùng xác nhận hiển thị đúng; Premium chưa nạp/đo.**
 - **CHỜ ĐO THỰC TẾ**: HUD live sau bản vá, GPS ngoài trời, IMU/bias/yaw thực, rig/Hall (ngoài phạm vi NoHall), kiểm timeout/reset trên kit, timing 20 Hz khi có TFT hoặc mất mạng, sai số quỹ đạo và ảnh/log/video minh chứng. Bo đã ngắt sau lần self-test. Không có ảnh/log thực được đính kèm vào ZIP, không bịa số liệu.

@@ -1,4 +1,4 @@
-# Nghiệm thu CE437 M3 — tất cả ô thực nghiệm dưới đây **CHỜ ĐO**
+# Nghiệm thu CE437 M3: tất cả ô thực nghiệm dưới đây **CHỜ ĐO**
 
 **Phạm vi bản NoHall:** chọn nhánh A PWM, không Hall/nam châm/rig, không OLED. Bỏ qua các bước riêng cho Hall, rig hoặc OLED. TFT shield ILI9341 đã có driver M3 mặc định cho bộ đã xác nhận SmartT; kiểm màu/chữ/HUD và timing thật theo [TFT_F4VE](TFT_F4VE.md), TFT self-test và bring-up PCNT/CAN/Wi-Fi/web LIVE đã được người dùng xác nhận; HUD live, timeout/timing và số liệu định lượng vẫn chờ kiểm. Dữ liệu PWM là giả lập, không phải độ chính xác quãng đường vật lý.
 

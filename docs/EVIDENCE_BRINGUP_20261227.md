@@ -1,4 +1,4 @@
-# CE437 M3 — Minh chứng bring-up kit thật (27/12/2026)
+# CE437 M3: Minh chứng bring-up kit thật (27/12/2026)
 
 Ghi nhận từ phiên làm việc trực tiếp trên máy user (ST-Link qua SWD, ESP32 qua COM5 CH340). Đây là ghi chép của nhóm, không phải bản ghi console gốc hay phép đo hiệu chuẩn/quỹ đạo thực địa. VTref do probe hiển thị không thay phép đo VCC từng transceiver dưới tải.
 
@@ -15,10 +15,10 @@ Ghi nhận từ phiên làm việc trực tiếp trên máy user (ST-Link qua SW
   - CSV (chu kỳ cấu hình 50 ms): người thao tác ghi nhận `enc_count` tăng khoảng 20 xung/s và có giá trị `speed_mm_s=500`. Theo quy ước, 20 cạnh/s × 25 mm/cạnh = 500 mm/s; chưa đối chiếu tần số bằng thiết bị độc lập, chưa đo tốc độ vật lý. Trong log hiển thị: `input_mode=PWM`, `tx_ok`/`rx_nav` tăng đều → ESP32 nhận khung CAN từ STM32.
   - `#WEB WiFi connecting` → (sau khi bật hotspot) `#WEB WiFi OK; MQTT connecting` → `#WEB MQTT connected; publish enabled`.
   - Khi hotspot chưa bật: `#WEB WiFi offline; retry later` (đã quan sát thông báo thử lại, chưa đo jitter hay xác nhận không trễ mỗi chu kỳ 50 ms).
-  - GPS trong nhà: `mode=0` (WAIT_FIX), `gps_age_100ms=255`, x/y trống — đúng thiết kế khi chưa có fix.
+  - GPS trong nhà: `mode=0` (WAIT_FIX), `gps_age_100ms=255`, x/y trống: đúng thiết kế khi chưa có fix.
 
 ## 3. Web public
-- `https://greenyb.cv/ce437/` — kiểm tra DOM lúc board chạy: trạng thái **LIVE**, “0.4 s trước” (tuổi gói do giao diện hiển thị tại thời điểm quan sát, không phải RTT), có dữ liệu telemetry; hiển thị “Chưa xác lập vị trí / Chờ vị trí hợp lệ từ ECU” do WAIT_FIX.
+- `https://greenyb.cv/ce437/`: kiểm tra DOM lúc board chạy: trạng thái **LIVE**, “0.4 s trước” (tuổi gói do giao diện hiển thị tại thời điểm quan sát, không phải RTT), có dữ liệu telemetry; hiển thị “Chưa xác lập vị trí / Chờ vị trí hợp lệ từ ECU” do WAIT_FIX.
 - Đường dẫn /ce437/ công khai, độc lập với cơ chế đăng nhập trang chủ. Không công bố thông tin đăng nhập.
 
 ## 4. TFT ILI9341 3.2" (shield F4VE 32-pin)

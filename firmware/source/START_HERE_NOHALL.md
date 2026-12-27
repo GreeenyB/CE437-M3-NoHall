@@ -1,13 +1,15 @@
-# CE437 M3 – Gói đầy đủ NoHall (PWM + Wi-Fi/MQTT + TFT v2)
+# CE437 M3 – Gói đầy đủ NoHall (PWM + Wi-Fi/MQTT + TFT HUD_FIX)
 
-Gói v2 hợp nhất bản vá TFT 16-bit mà người dùng vừa chạy self-test thành công. Gói này có driver TFT ILI9341 FSMC16 và HUD vào STM32 cho đúng bộ board/shield người dùng xác nhận đã chạy SmartT_V2_2_GrandFinal. ESP32 Wi-Fi/MQTT, DR2D, giao thức CAN và toàn bộ dây ngoài giữ nguyên. Mặc định PWM NoHall, không OLED. Trang web public: https://greenyb.cv/ce437/. Không cần đăng nhập trang chủ và không gửi thông tin đăng nhập website qua MQTT.
+**HUD PREMIUM 28/12/2026 (ưu tiên cập nhật này):** người dùng đã xác nhận HUD_FIX cũ hiển thị đúng trên kit. Bản Premium chỉ đổi renderer và layout, dùng tile 16×16 ≤256 pixel/lượt, giữ driver TFT nguyên byte; chưa nạp kit mới. Xem `CE437_HUD_DESIGN.md` và `HUD_FIX_FLASH_FIRST.md` ở thư mục gốc của ZIP. Các mô tả kích thước/trace v2 và HUD_FIX ở dưới là lịch sử; không suy thành số đo bản Premium.
+
+Bản HUD_FIX 28/12/2026 chỉ cần **nạp lại STM32**. Hãy đọc `HUD_FIX_FLASH_FIRST.md` ở cấp thư mục này. ESP32 Wi-Fi/MQTT, DR2D, CAN và dây ngoài không đổi. Không nạp lại ESP32 đang hoạt động. Gói kèm sẵn STM32 BIN/ELF live mặc định; source có Wi-Fi placeholder.
 
 ## 1. Các thư mục
 
-- `CE437_M3_CAN_DR/esp32_speed_ecu/esp32_speed_ecu.ino` — mở trực tiếp Arduino IDE; ESP32 Dev Module, Arduino-ESP32 3.3.11. Đã chọn `INPUT_MODE_HALL=0`, `ENABLE_OLED=0`, `WEB_ENABLE=1`. Wi-Fi qua radio nội bộ, không chiếm GPIO mới.
-- `CE437_M3_CAN_DR/` — import chính thư mục này trong STM32CubeIDE (**File > Import > General > Existing Projects into Workspace**), có .project/.cproject, Makefile, toàn bộ source/header, startup/linker F407VET6, thư mục common. Không tách riêng stm32_nav_ecu. Đây là bare-metal external Makefile, không phải project CubeMX .ioc.
-- `CE437_M3_CAN_DR/tools/`, `tests/`, `docs/` — build, host tests, capture CSV, replay, dashboard, protocol, ma trận test.
-- `CE437_Bench_F407VE/` — M1 bench độc lập nếu cần đối chiếu; không nạp đồng thời với M3.
+- `CE437_M3_CAN_DR/esp32_speed_ecu/esp32_speed_ecu.ino`: mở trực tiếp Arduino IDE; ESP32 Dev Module, Arduino-ESP32 3.3.11. Đã chọn `INPUT_MODE_HALL=0`, `ENABLE_OLED=0`, `WEB_ENABLE=1`. Wi-Fi qua radio nội bộ, không chiếm GPIO mới.
+- `CE437_M3_CAN_DR/`: import chính thư mục này trong STM32CubeIDE (**File > Import > General > Existing Projects into Workspace**), có .project/.cproject, Makefile, toàn bộ source/header, startup/linker F407VET6, thư mục common. Không tách riêng stm32_nav_ecu. Đây là bare-metal external Makefile, không phải project CubeMX .ioc.
+- `CE437_M3_CAN_DR/tools/`, `tests/`, `docs/`: build, host tests, capture CSV, replay, dashboard, protocol, ma trận test.
+- `CE437_Bench_F407VE/`: M1 bench độc lập nếu cần đối chiếu; không nạp đồng thời với M3.
 
 ## 2. Nối dây NoHall
 
@@ -80,5 +82,5 @@ M3 v2 đã có build 4 cấu hình ARM, 4 cấu hình ESP32, 237 C + 8 Python PA
 - ESP32 Serial báo `PCNT=OK TWAI=OK INPUT=PWM`; `rx_nav` và `tx_ok` tăng đều, xác nhận luồng CAN hai chiều đã hoạt động ở mức bring-up. Chưa có log/đo tỉ lệ mất khung hoặc hiệu chuẩn tốc độ/quãng đường để kết luận định lượng.
 - Wi-Fi hotspot 2,4 GHz kết nối, MQTT connected/publish enabled; web greenyb.cv/ce437 báo LIVE, tuổi gói gần nhất khoảng 0,4 s theo quan sát (không phải phép đo RTT).
 - Trong nhà chưa GPS fix: WAIT_FIX, x/y bỏ trống đúng thiết kế.
-- TFT v1 có đèn nền nhưng không hiện. Sau bản vá local `cmd/dat` gán rõ uint16_t và `pair16` ghi mỗi tham số địa chỉ 16-bit trong một lần, build `--tft-selftest` rồi nạp: chính người dùng xác nhận nhìn thấy dải màu và chữ CE437 M3 / LCD SELF-TEST. Gói v2 đưa đúng bản vá đó vào nguồn chính thức.
+- 27/12: người dùng báo self-test TFT v2 hiện chữ/dải màu. 28/12: HUD live v2 bị loạn, nhưng chương trình CAN vẫn chạy; người dùng xác nhận test màn độc lập theo SmartT (14/14 mẫu) PASS trên đúng kit. Bản vá HUD_FIX chuyển CASET/PASET sang bốn lần ghi halfword chứa từng byte cao/thấp mỗi trục, đồng thời khớp BTR/GPIO slew của tester. **HUD_FIX live đã được người dùng xác nhận hiển thị đúng; Premium chưa nạp/đo.**
 - **CHỜ ĐO THỰC TẾ**: HUD live sau bản vá, GPS ngoài trời, IMU/bias/yaw thực, rig/Hall (ngoài phạm vi NoHall), kiểm timeout/reset trên kit, timing 20 Hz khi có TFT hoặc mất mạng, sai số quỹ đạo và ảnh/log/video minh chứng. Bo đã ngắt sau lần self-test. Không có ảnh/log thực được đính kèm vào ZIP, không bịa số liệu.

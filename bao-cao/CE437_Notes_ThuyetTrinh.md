@@ -1,4 +1,4 @@
-# Lời thuyết trình đồ án CE437 (NoHall)
+﻿# Lời thuyết trình đồ án CE437 (NoHall)
 
 ## Slide 01: Giới thiệu đồ án
 
@@ -28,9 +28,9 @@ Trước khi ráp kit, nhóm em kiểm tra lần lượt từng phần của ch�
 
 Tiếp theo là kết quả biên dịch của hai ECU. STM32 build thành công cả bản TFT có HUD, bản giữ self-test và bản tắt TFT; ESP32 cũng build được ba cấu hình với Arduino core 3.3.11. Nhóm em chọn NoHall có Wi-Fi cho buổi thử trên bàn và dùng bản self-test riêng để kiểm tra màn hình. Việc build thành công cho biết mã nguồn đã biên dịch và liên kết được, còn ngoại vi hoạt động ra sao thì cần nhìn vào kết quả trên kit.
 
-## Slide 08: Kết quả trên kit ngày 27/12
+## Slide 08: Kết quả trên kit
 
-Ngày 27/12/2026, nhóm em nạp STM32 qua ST-Link, ESP32 qua COM5 và cả hai đều xác minh nạp thành công. Serial báo PCNT và TWAI OK, INPUT là PWM; tx_ok và rx_nav tăng cho thấy CAN có trao đổi hai chiều. ESP32 kết nối hotspot 2,4 GHz, MQTT báo connected và trang web hiện LIVE. Trong nhà GPS chưa fix nên hệ thống vẫn ở WAIT_FIX, x và y để trống. Đây là kết quả nhóm trực tiếp quan sát, chưa có ảnh hoặc log thô đính kèm để đo tỷ lệ mất khung hay độ trễ.
+Nhóm em nạp STM32 qua ST-Link, ESP32 qua COM5 và cả hai đều xác minh nạp thành công. Serial báo PCNT và TWAI OK, INPUT là PWM; tx_ok và rx_nav tăng cho thấy CAN có trao đổi hai chiều. ESP32 kết nối hotspot 2,4 GHz, MQTT báo connected và trang web hiện LIVE. Trong nhà GPS chưa fix nên hệ thống vẫn ở WAIT_FIX, x và y để trống. Đây là kết quả nhóm trực tiếp quan sát, chưa có ảnh hoặc log thô đính kèm để đo tỷ lệ mất khung hay độ trễ.
 
 ## Slide 09: Replay M2 và RECOVERY
 
@@ -42,7 +42,7 @@ Trước khi ghép hai ECU, nhóm em đã thử riêng lõi M2 trên một tệp
 
 ## Slide 11: Giới hạn nghiên cứu
 
-Điểm cần lưu ý là bộ thử này chưa có xe, bánh hay cơ cấu đo quãng đường, nên 25 mm mỗi xung mới là giả thiết của demo. CAN cũng là giao thức do nhóm em tự định nghĩa, chưa đọc ECU ô tô. Ở lần thử ngày 27/12, GPS trong nhà chưa có fix, gyro chưa đo sai số góc và màn TFT mới được xác nhận ở chế độ self-test. Nếu đề bài yêu cầu bắt buộc Hall và nam châm, nhóm em cần thầy chấp thuận phương án PWM thay thế.
+Điểm cần lưu ý là bộ thử này chưa có xe, bánh hay cơ cấu đo quãng đường, nên 25 mm mỗi xung mới là giả thiết của demo. CAN cũng là giao thức do nhóm em tự định nghĩa, chưa đọc ECU ô tô. Trong lần thử trên kit, GPS trong nhà chưa có fix, gyro chưa đo sai số góc và màn TFT mới được xác nhận ở chế độ self-test. Nếu đề bài yêu cầu bắt buộc Hall và nam châm, nhóm em cần thầy chấp thuận phương án PWM thay thế.
 
 ## Slide 12: Kết luận phần chính
 
@@ -62,7 +62,7 @@ Nhóm em dùng CAN Classic, ID 11 bit và mỗi khung có 8 byte; cụ thể 0x1
 
 ## Slide 16 · Phụ lục D: Màn hình TFT
 
-Màn TFT ILI9341 cắm trên STM32 sử dụng FSMC 16 bit, với các chân điều khiển và dữ liệu như bảng bên trái. Lúc đầu màn hình chỉ sáng đèn nền; sau khi nhóm em sửa cách ghi tham số qua bus FSMC, bản self-test đã hiện dải màu và dòng CE437 M3 / LCD SELF-TEST. Kết quả này được quan sát ngày 27/12 trên đúng bộ kit. Ở thời điểm chốt slide này, HUD live chưa được thử nên nhóm em chỉ xác nhận phần tự kiểm tra.
+Màn TFT ILI9341 cắm trên STM32 sử dụng FSMC 16 bit, với các chân điều khiển và dữ liệu như bảng bên trái. Lúc đầu màn hình chỉ sáng đèn nền; sau khi nhóm em sửa cách ghi tham số qua bus FSMC, bản self-test đã hiện dải màu và dòng CE437 M3 / LCD SELF-TEST. Kết quả này được quan sát trên đúng bộ kit. Ở thời điểm chốt slide này, HUD live chưa được thử nên nhóm em chỉ xác nhận phần tự kiểm tra.
 
 ## Slide 17 · Phụ lục E: Kế hoạch kiểm thử tiếp theo
 

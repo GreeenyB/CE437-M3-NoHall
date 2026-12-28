@@ -90,14 +90,14 @@ def capture(port, output, seconds, baud=115200, raw=None):
             raise FileExistsError(f"Refusing to replace {path}")
     reader = PacketReader()
     count = 0
-    # No reset_input_buffer(): an ESP boot header may already be waiting.
+    # Không gọi reset_input_buffer(): header lúc ESP boot có thể đang chờ sẵn.
     with (open_port(port, baud, 0.10) as link,
           output.open("x", encoding="utf-8", newline="") as fp, raw.open("xb") as log):
         writer = None
         deadline = time.monotonic() + seconds
         while time.monotonic() < deadline:
             chunk = link.read(max(1, min(4096, link.in_waiting)))
-            log.write(chunk)  # Byte-for-byte evidence, including #NMEA/#DIAG/#REC and errors.
+            log.write(chunk)  # Lưu bằng chứng nguyên từng byte, gồm #NMEA/#DIAG/#REC và lỗi.
             for row in reader.feed(chunk):
                 if writer is None:
                     writer = csv.DictWriter(fp, fieldnames=reader.fields)

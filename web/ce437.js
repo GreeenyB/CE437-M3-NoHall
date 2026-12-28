@@ -1,4 +1,4 @@
-/* Theme UI and preference are presentation-only; never modify telemetry state. */
+/* Giao diện theme và tuỳ chọn chỉ để trình bày; không bao giờ sửa trạng thái telemetry. */
 (() => {
 'use strict';
 const root=document.documentElement, toggle=document.getElementById('themeToggle'), state=document.getElementById('themeState'), media=matchMedia('(prefers-color-scheme: dark)'), key='ce437.theme';
@@ -21,7 +21,7 @@ media.addEventListener('change',()=>{if(!choice)apply();});
 window.addEventListener('storage',e=>{if(e.key===key||e.key===null){choice=stored();apply();}});
 apply();
 })();
-/* CE437 / 2026. Read-only observer; replay is local synthetic data. */
+/* CE437 / 2026. Chỉ quan sát, không ghi; replay là dữ liệu tổng hợp cục bộ. */
 (() => {
 'use strict';
 const by=id=>document.getElementById(id), chart=by('surveyCanvas');
@@ -47,7 +47,7 @@ for(const [k,[a,b]] of Object.entries(bounds)){const v=raw[k];if(v==null)continu
 for(const k of ['gps_fix','can_ok','wheel_valid']){if(raw[k]==null)continue;if(typeof raw[k]!=='boolean')return null;out[k]=raw[k];}
 if(raw.mode!=null){if(!modes.includes(raw.mode))return null;out.mode=raw.mode;}
 if(raw.branch!=null){if(!['Hall','hall','noHall'].includes(raw.branch))return null;out.branch=raw.branch==='hall'?'Hall':raw.branch;}
-// M3 always sends this envelope, even when the CAN peer is absent.
+// M3 luôn gửi envelope này, kể cả khi không có node CAN kia.
 if(!out.branch||!Number.isInteger(out.t_ms)||!Number.isInteger(out.seq)||
    typeof out.can_ok!=='boolean'||typeof out.wheel_valid!=='boolean')return null;
 if(out.mode&&!Number.isInteger(out.flags))return null;
@@ -55,14 +55,14 @@ if(out.can_ok&&!Number.isInteger(out.flags))return null;
 return out;
 }
 const explanation=['Chờ fix hợp lệ; chưa xác lập vị trí.','GPS neo vị trí.','GPS gián đoạn; tích phân xung và gyro.','GPS trở lại; hiệu chỉnh vị trí.'];
-// Live nav_flags are nullable: zero is a fresh byte, null/absent is not.
+// nav_flags live có thể null: 0 là byte hợp lệ còn mới, null/thiếu thì không.
 function navBits(v,mask){return Number.isInteger(v?.flags)&&(v.flags&mask)===mask;}
 function positioned(v){return modes.includes(v?.mode)&&v.mode!=='WAIT_FIX'&&v.can_ok===true&&
  (kind==='DEMO'||navBits(v,1))&&finite(v.x_mm)&&finite(v.y_mm);}
 function gpsReading(v){
  if(typeof v?.gps_fix!=='boolean')return '--';
  if(kind!=='DEMO'&&(!Number.isInteger(v.flags)||v.gps_fix!==navBits(v,4)))return '--';
- // Raw-fix=false does not establish that the receiver previously had a fix.
+ // raw-fix=false không chứng tỏ trước đó receiver đã từng có fix.
  return (v.gps_fix?'FIX':'NO FIX')+' · '+(finite(v.gps_age_ms)?f(v.gps_age_ms/1000,1)+' s':'--');
 }
 function receive(v){
@@ -142,7 +142,7 @@ const ps=route.filter(Boolean);let a=ps.length?0:-5,b=ps.length?1:5,c=ps.length?
 for(const q of ps){a=Math.min(a,q.x);b=Math.max(b,q.x);c=Math.min(c,q.y);e=Math.max(e,q.y);}
 const sx=(a+b)/2,sy=(c+e)/2,S=Math.min(W/Math.max(5,b-a)*.82,H/Math.max(3,e-c)*.82,160);
 const x0=sx-W/(2*S),x1=sx+W/(2*S),y0=sy-H/(2*S),y1=sy+H/(2*S);const X=x=>L+(x-x0)*S,Y=y=>T+(y1-y)*S,step=nice(Math.max((x1-x0)/(w<450?5:8),(y1-y0)/6));
-// Ambient illumination is purely local decoration, never a sample in route.
+// Ánh sáng nền chỉ để trang trí cục bộ, không bao giờ là mẫu trong quỹ đạo.
 const head=route[route.length-1];
 let spot=null;
 if(!reducedMotion.matches&&beam)spot=beam;
@@ -231,7 +231,7 @@ document.addEventListener('ce437:themechange',syncTheme);syncTheme();
 })();
 
 
-/* INDEX / scrollspy. The hash stays native, while the active chapter follows the viewport. */
+/* INDEX / scrollspy. Hash vẫn để trình duyệt xử lý, chương đang active theo viewport. */
 (() => {
 'use strict';
 const nav=document.querySelector('.chapter-rail nav');
@@ -260,8 +260,8 @@ function targetY(entry){
  return Math.max(0,Math.min(maxY(),top-offset));
 }
 function currentFromViewport(){
- // A short footer cannot always cross the reading line. At the real document
- // bottom, mark it; not while the user is just passing through a large section.
+ // Footer ngắn không phải lúc nào cũng vượt đường đọc. Ở đáy tài liệu thật
+ // thì đánh dấu; không đánh dấu khi người dùng chỉ lướt qua một mục dài.
  const end=maxY();
  if(end>0&&readY()>=end-4)return sections[sections.length-1];
  const line=Math.max(120,Math.min(240,window.innerHeight*.28));
@@ -276,9 +276,9 @@ function stopTimer(){clearTimeout(timer);timer=0;}
 function update(){
  frame=0;
  if(pending){
-  // Keep the selected section throughout native smooth navigation, even if
-  // intermediate sections enter the viewport. Preserve explicit clicks whose
-  // target is clamped to the same bottom position as another short section.
+  // Giữ mục đã chọn trong suốt lúc cuộn mượt gốc của trình duyệt, dù
+  // các mục trung gian đi qua viewport. Giữ nguyên click rõ ràng có
+  // đích bị kẹp về cùng vị trí đáy như một mục ngắn khác.
   if(Math.abs(readY()-targetY(pending))<=4){
    pinned={entry:pending,y:readY()};mark(pending);pending=null;stopTimer();
   }
@@ -290,8 +290,8 @@ function update(){
 function schedule(){if(!frame)frame=requestAnimationFrame(update);}
 function begin(entry){
  pending=entry;pinned=null;mark(entry);stopTimer();
- // If a native jump gets interrupted without a user input event, recover to
- // the actual visible section rather than leaving a stale navigation lock.
+ // Nếu cú nhảy gốc bị ngắt mà không có sự kiện nhập của người dùng, khôi phục về
+ // đúng mục đang hiển thị thay vì để khoá điều hướng cũ.
  timer=setTimeout(()=>{
   if(pending){pending=null;pinned=null;schedule();}
   timer=0;
@@ -308,9 +308,9 @@ function fromHash(){
 }
 for(const entry of sections){
  entry.link.addEventListener('click',event=>{
-  // Keep modified clicks/new-tab navigation native and do not change this view.
+  // Giữ click có phím phụ/mở tab mới theo mặc định, không đổi view này.
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-  begin(entry); // aria-current changes synchronously, before anchor scrolling.
+  begin(entry); // aria-current đổi đồng bộ, trước khi cuộn tới anchor.
  });
 }
 window.addEventListener('hashchange',fromHash);

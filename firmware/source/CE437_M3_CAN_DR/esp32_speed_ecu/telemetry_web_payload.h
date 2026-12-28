@@ -1,5 +1,5 @@
 #pragma once
-// Web telemetry JSON formatter; 0x200/0x201 are not atomic pairs.
+// Bộ ghép JSON telemetry cho web; 0x200/0x201 không phải cặp nguyên tử.
 #include <stdint.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -34,7 +34,7 @@ inline const char* signedOrNull(char (&buf)[16], bool valid, int32_t value) {
   snprintf(buf, sizeof buf, "%" PRId32, value);
   return buf;
 }
-// Payload length (0 if unusable); caller drops stale snapshots before publish.
+// Trả độ dài payload (0 nếu không dùng được); bên gọi bỏ snapshot cũ trước khi publish.
 inline size_t formatPayload(char* dst, size_t cap, const TelemetrySnapshot& s, uint32_t now_ms) {
   if (!dst || !cap) return 0;
   dst[0] = '\0';
@@ -47,7 +47,7 @@ inline size_t formatPayload(char* dst, size_t cap, const TelemetrySnapshot& s, u
   const bool positioned = can_ok && mode_known && s.nav_mode != 0u && (s.nav_flags & 1u);
   const bool heading = mode_known && (s.nav_flags & 2u);
   const bool gps_fix = nav_fresh && (s.nav_flags & 4u);
-  // 255 = unknown; otherwise 100 ms units.
+  // 255 = không rõ; còn lại tính theo đơn vị 100 ms.
   const bool gps_age_known = nav_fresh && s.gps_age_100ms < 255u;
   const int32_t gps_age_ms = int32_t(s.gps_age_100ms) * 100;
   char x[16], y[16], yaw[16], speed[16], count[16], flags[16], age[16];
@@ -67,4 +67,4 @@ inline size_t formatPayload(char* dst, size_t cap, const TelemetrySnapshot& s, u
   if (n <= 0 || size_t(n) >= cap) { dst[0] = '\0'; return 0; }
   return size_t(n);
 }
-} // namespace ce437_web
+} // hết namespace ce437_web

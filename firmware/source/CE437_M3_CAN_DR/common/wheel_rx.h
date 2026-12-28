@@ -7,7 +7,7 @@ typedef struct {
  bool active, reset_high;
  uint8_t seq;
  uint32_t raw,last_ms,missing,rebase,ignored;
- int32_t total; /* local continuous count, not sender count. Saturation is flagged by M2. */
+ int32_t total; /* count liên tục cục bộ, không phải count của bên gửi. Bão hoà được M2 gắn cờ. */
  int16_t speed;
 } WheelRx;
 bool wheel_stale(const WheelRx *s,uint32_t now);

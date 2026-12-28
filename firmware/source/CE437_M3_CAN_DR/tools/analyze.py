@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 R = 6371000.0
-# Analytic truth: local ENU, x east, y north, yaw 0 = east.
+# Chân lý giải tích: ENU cục bộ, x hướng đông, y hướng bắc, yaw 0 = hướng đông.
 LAT0, LON0 = 10., 106.
 MASK_START = 2000
 DT = 50
@@ -27,7 +27,7 @@ def truth_at(t_ms, duration, route):
     x = v*min(u, leg)
     y = v*max(0., u-leg-1.)
     q = u-leg
-    # Smooth, stationary turn over exactly 1 s; analytic integral = 90 deg.
+    # Quay đều, đứng yên đúng 1 s; tích phân giải tích = 90 độ.
     gz = 90.*(1.-math.cos(2.*math.pi*q)) if 0. <= q <= 1. else 0.
     return x, y, x+y, gz
 
@@ -40,7 +40,7 @@ def fixture(duration, route):
             latest = (round((LAT0 + math.degrees(y/R))*1e7),
                       round((LON0 + math.degrees(x/(R*math.cos(math.radians(LAT0)))))*1e7))
         mask = int(MASK_START <= t < MASK_START+duration*1000)
-        # Fixture: 25 mm/edge, estimator assumes 25.25 mm; gyro +0.10 deg/s bias.
+        # Fixture: 25 mm/xung, bộ ước lượng giả định 25,25 mm; gyro lệch +0,10 độ/s.
         yield (n, t, round(d/0.025), round((gz+0.10)*1000), *latest, t%1000, mask), (x,y)
 
 
@@ -82,7 +82,7 @@ def run_case(exe, route, seconds, trace):
                            dr_beats_hold=int(dr_e < hold_e))
         if mask and (r["gps_used"] == "1" or r["mode"] != "OUTAGE"):
             raise ValueError("masked fix used or OUTAGE not reached")
-        # Hold = last used GPS anchor; keep pre-snap baseline on the recovery row.
+        # Hold = mốc GPS dùng gần nhất; dòng recovery vẫn tính trên nền trước khi snap.
         if hold is None or (not recover and r["gps_used"] == "1"):
             hold = x,y
         outrows.append(dict(source="SYNTHETIC_HOST", seq=seq,t_ms=t,enc_count=count,
@@ -124,7 +124,7 @@ def replay(args):
 
 
 def rig(path, output):
-    # One forward run per row; calibration only from 'cal' rows.
+    # Mỗi dòng chạy một lượt đi tới; chỉ hiệu chuẩn từ các dòng 'cal'.
     with path.open(encoding="utf-8-sig", newline="") as f:
         rd = csv.DictReader(f)
         if not {"run_id","phase","d_ref_mm","ticks"} <= set(rd.fieldnames or ()):

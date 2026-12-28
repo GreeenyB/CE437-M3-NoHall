@@ -12,7 +12,7 @@
 #define ROW_Y 8u
 #define ROW_PITCH 22u
 
-#define BG 0x0884u      /* dark navy */
+#define BG 0x0884u      /* xanh navy tối */
 #define FG 0xFFFFu
 #define MUTED 0xBDF7u
 #define CYAN 0x07FFu
@@ -23,7 +23,7 @@
 _Static_assert(ROW_X+CELL_X*TFT_HUD_COLS<=HUD_W,"HUD columns outside display");
 _Static_assert(ROW_Y+ROW_PITCH*(TFT_HUD_ROWS-1u)+CELL_Y<=HUD_H,"HUD rows outside display");
 
-/* Original compact row-mask glyphs. Bit 4 is the left-most pixel. */
+/* Font 5x7 dạng bitmask gọn tự viết. Bit 4 là pixel ngoài cùng bên trái. */
 static const uint8_t digits[10][7] = {
     {14,17,19,21,25,17,14},{4,12,4,4,4,4,14},
     {14,17,1,2,4,8,31},{30,1,1,14,1,1,30},
@@ -82,7 +82,7 @@ static void append_uint(row_writer_t *w,uint32_t n)
 }
 static uint32_t magnitude(int32_t n)
 {
-    /* Avoid undefined abs(INT32_MIN). */
+    /* Tránh abs(INT32_MIN) bị tràn (undefined). */
     return n<0 ? 0u-(uint32_t)n : (uint32_t)n;
 }
 static void append_int(row_writer_t *w,int32_t n)
@@ -160,8 +160,8 @@ void tft_hud_format(const tft_hud_snapshot_t *s,tft_hud_rows_t rows)
 #endif
 }
 
-/* 16x16 tiles, one per poll, dirty bitmap, no framebuffer. */
-#define TILE 16u
+/* Tile 16x16, mỗi lần poll vẽ 1 tile, dirty bitmap, không framebuffer. */
+#define TILE 16u /* tile 16x16 px */
 #define TX (HUD_W/TILE)
 #define TY (HUD_H/TILE)
 #define NT (TX*TY)
@@ -266,7 +266,7 @@ static void stat(unsigned x,unsigned w,const char*label,const char*value,uint16_
 }
 static void live_tile(void){
     rect(0,0,HUD_W,HUD_H,NAVY);
-    /* Header: brand, nav role and a fixed-width state chip. */
+    /* Phần đầu: tên hệ thống, vai trò nav và chip trạng thái bề rộng cố định. */
     rect(8,8,3,24,TEAL);
     text(17,8,"CE437 M3",2,INK);
     text(17,27,"NAV ECU / CAN",1,SUB);
@@ -275,7 +275,7 @@ static void live_tile(void){
     rect(157,8,155,27,LINE);rect(158,9,153,25,mode_bg);
     centered(158,15,153,mode,2,mode_fg);
 
-    /* Hero: true mm/s to cm/s conversion is still the canonical formatter. */
+    /* Khối lớn: vẫn là quy đổi mm/s -> cm/s của formatter chuẩn. */
     panel(8,43,304,62,BAND);
     text(16,49,"SPEED",1,TEAL);
     text(248,49,"20 HZ LOOP",1,SUB);
@@ -285,12 +285,12 @@ static void live_tile(void){
     text(16,61,speed,5,same(speed,"--")?SUB:INK);
     text(230,77,"CM/S",2,SUB);
 
-    /* Status cards. Invalid data inherits exactly the canonical row values. */
+    /* Thẻ trạng thái: dữ liệu lỗi lấy đúng giá trị dòng đã định dạng. */
     char gps[TFT_HUD_COLS+1],age[TFT_HUD_COLS+1],can[TFT_HUD_COLS+1],wheel[TFT_HUD_COLS+1];
     s=current[2]+6;u=strstr(s," AGE ");
     slice(gps,s,u?(unsigned)(u-s):TFT_HUD_COLS);
     unsigned age_n=slice(age,u?u+1:"AGE --",TFT_HUD_COLS);
-    /* Append the unit S if row 2 dropped it (UINT32_MAX case). */
+    /* Thêm ký tự S nếu dòng 2 bị mất đơn vị (trường hợp UINT32_MAX). */
     if(age_n&&age_n<TFT_HUD_COLS&&age[age_n-1]>='0'&&age[age_n-1]<='9'){
         age[age_n++]='S';age[age_n]=0;
     }
@@ -349,13 +349,13 @@ void tft_hud_poll(uint32_t now_ms){
 #if CE437_TFT_SELFTEST
         return;
 #else
-        if((uint32_t)(now_ms-splash_done_ms)<1000u)return;
+        if((uint32_t)(now_ms-splash_done_ms)<1000u)return; /* giữ splash 1 giây */
         phase=LIVE;latch();mark_all();
 #endif
     }
-    if(!dirty_count && phase==LIVE)latch();
+    if(!dirty_count && phase==LIVE)latch(); /* nhận snapshot mới khi đã vẽ xong */
     if(!dirty_count)return;
-    /* The cursor progresses across dirty tiles independent of producer updates. */
+    /* Con trỏ chạy qua các tile dirty, độc lập với việc cập nhật snapshot. */
     unsigned i=cursor;
     for(unsigned n=0;n<NT;n++,i=(i+1u)%NT){
         uint8_t bit=(uint8_t)(1u<<(i%8u));
@@ -367,6 +367,6 @@ void tft_hud_poll(uint32_t now_ms){
             dirty[i/8u]&=(uint8_t)~bit;--dirty_count;cursor=(i+1u)%NT;
             if(!dirty_count&&phase==SPLASH){phase=SPLASH_HOLD;splash_done_ms=now_ms;}
         }
-        return; /* precisely one window / at most 256 RGB565 pixels per poll */
+        return; /* đúng một cửa sổ / tối đa 256 pixel RGB565 mỗi lần poll */
     }
 }

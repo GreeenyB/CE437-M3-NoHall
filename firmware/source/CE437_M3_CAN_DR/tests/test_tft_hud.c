@@ -28,16 +28,16 @@ int main(void){
  tft_hud_format(&s,r);assert(strstr(r[3],"STALE")&&strstr(r[4],"--")&&strstr(r[6],"--")&&strstr(r[8],"--"));
  tft_hud_init(); check_poll(0); assert(writes==0);
  ready=true; tft_hud_update(&s);
- /* 20x15 tiles cover splash; hold measured from final drawn tile. */
+ /* 20x15 tile phủ splash; thời gian giữ tính từ tile vẽ cuối. */
  for(unsigned i=0;i<300;i++)check_poll(UINT32_MAX-499u);
  assert(writes==300);
- for(unsigned i=0;i<600;i++)check_poll(499u); /* 999 ms across wrap */
+ for(unsigned i=0;i<600;i++)check_poll(499u); /* 999 ms vắt qua mốc tràn millis */
  assert(writes==300);
 #if CE437_TFT_SELFTEST
  for(unsigned i=0;i<2000;i++)check_poll(5000+i);
  assert(writes==300);
 #else
- check_poll(500u); /* 1000 ms */
+ check_poll(500u); /* mốc 1000 ms */
  for(unsigned i=0;i<1000;i++)check_poll(501+i);
  assert(writes==600);
  unsigned last=writes;

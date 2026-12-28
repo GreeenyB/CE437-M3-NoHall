@@ -94,7 +94,7 @@ class AnalysisTests(unittest.TestCase):
                 self.assertEqual(int(r["recovery_t_ms"]),2000+1000*s)
                 self.assertEqual(r["source"],"SYNTHETIC_HOST")
                 self.assertEqual(r["dr_beats_hold"],"1")
-                # Deliberate wheel + gyro bias must not be hidden by scoring snapped x/y.
+                # Cố ý tạo lệch xung + bias gyro; không được che mất khi chấm x/y đã snap.
                 self.assertGreater(float(r["dr_error_m"]),0.01)
                 self.assertLess(float(r["dr_error_m"]),float(r["hold_error_m"]))
                 with (dest/f"synthetic_{route}_{s}s.csv").open(newline="") as f:

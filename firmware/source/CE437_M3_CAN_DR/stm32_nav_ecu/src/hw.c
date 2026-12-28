@@ -1,4 +1,4 @@
-/* STM32F407VE bare-metal I/O: HSI16, USART2/3, I2C1, SysTick. */
+/* I/O bare-metal STM32F407VE: HSI16, USART2/3, I2C1, SysTick. */
 #include "hw.h"
 #define REG(a) (*(volatile uint32_t *)(uintptr_t)(a))
 #define BIT(n) (1u<<(n))
@@ -33,10 +33,10 @@ static void pin(uint32_t port,unsigned n,unsigned af,bool od,unsigned pull){
 void USART3_IRQHandler(void){
     uint32_t sr=REG(UART3);
     if(sr&(BIT(5)|15u)){
-        uint8_t c=(uint8_t)REG(UART3+4); /* read SR then DR clears ORE/FE/NE/PE */
+        uint8_t c=(uint8_t)REG(UART3+4); /* đọc SR rồi DR để xoá cờ lỗi ORE/FE/NE/PE */
         if(sr&15u){++rx_errors;return;}
         uint8_t next=(uint8_t)(head+1u);
-        if(next==tail){++rx_errors;return;}ring[head]=c;head=next;
+        if(next==tail){++rx_errors;return;}ring[head]=c;head=next; /* ring 256 byte, đầy thì tăng lỗi */
     }
 }
 bool gps_pop(uint8_t *c){if(head==tail)return false;*c=ring[tail];tail=(uint8_t)(tail+1u);return true;}
@@ -45,13 +45,13 @@ static void uart_ch(char c){while(!(REG(UART2)&BIT(7))){} REG(UART2+4)=(uint8_t)
 void log_line(const char *s){while(*s)uart_ch(*s++);uart_ch('\r');uart_ch('\n');}
 static void i2c_reset(void){
     REG(RCC+0x20)|=BIT(21);REG(RCC+0x20)&=~BIT(21);
-    REG(I2C1+4)=16;                 /* APB1 in MHz, standard mode */
-    REG(I2C1+8)=BIT(14);            /* OAR1 bit14 must be kept at 1 */
-    REG(I2C1+0x1c)=80;              /* 16 MHz / (2 * 100 kHz) */
+    REG(I2C1+4)=16;                 /* APB1 tính bằng MHz, chế độ standard */
+    REG(I2C1+8)=BIT(14);            /* bit14 của OAR1 phải luôn giữ = 1 */
+    REG(I2C1+0x1c)=80;              /* 16 MHz / (2 * 100 kHz) = 80 */
     REG(I2C1+0x20)=17;CR1=ACK|1u;
 }
 void hw_init(void){
-    /* Fresh reset required; switches explicitly to HSI before lowering prescalers. */
+    /* Cần reset sạch; chuyển hẳn sang HSI trước khi hạ prescaler. */
     REG(RCC)|=1u;while(!(REG(RCC)&2u)){}
     REG(RCC+8)&=~3u;while(REG(RCC+8)&12u){}
     REG(RCC+8)&=~((15u<<4)|(7u<<10)|(7u<<13));
@@ -60,9 +60,9 @@ void hw_init(void){
     REG(RCC+0x40)|=BIT(17)|BIT(18)|BIT(21);(void)REG(RCC+0x40);
     pin(GPIOA,2,7,false,0);pin(GPIOB,11,7,false,1);
     pin(GPIOB,6,4,true,0);pin(GPIOB,7,4,true,0);
-    REG(UART2+8)=139;REG(UART2+0x0c)=BIT(13)|BIT(3); /* USART2 TX 115200 8N1 */
-    REG(UART3+8)=1667;REG(UART3+0x0c)=BIT(13)|BIT(5)|BIT(2); /* USART3 RX 9600 */
-    REG(0xE000E104)=BIT(39-32);  /* USART3 external IRQ 39 */
+    REG(UART2+8)=139;REG(UART2+0x0c)=BIT(13)|BIT(3); /* USART2 TX 115200 8N1 (log CSV) */
+    REG(UART3+8)=1667;REG(UART3+0x0c)=BIT(13)|BIT(5)|BIT(2); /* USART3 RX 9600 8N1 (GPS) */
+    REG(0xE000E104)=BIT(39-32);  /* USART3 ngắt ngoài IRQ 39 */
     i2c_reset();
     REG(0xE000E014)=15999;REG(0xE000E018)=0;REG(0xE000E010)=7;
 }
@@ -76,16 +76,16 @@ static bool flag(uint32_t bits){
 static bool idle(void){uint32_t t=millis();while(SR2&BIT(1))if(millis()-t>=4u)return false;return true;}
 static bool address(uint8_t a,bool read){
     CR1|=START;if(!flag(BIT(0)))return false;
-    DR=(uint32_t)a*2u+(read?1u:0u);return flag(BIT(1)); /* ADDR not cleared */
+    DR=(uint32_t)a*2u+(read?1u:0u);return flag(BIT(1)); /* ADDR chưa xoá */
 }
 static void clear_addr(void){(void)SR1;(void)SR2;}
 static bool set_pointer(uint8_t a,uint8_t reg){
     if(!idle() || !address(a,false))return false;
     clear_addr();if(!flag(BIT(7)))return false;
-    DR=reg;return flag(BIT(2));  /* BTF before repeated START */
+    DR=reg;return flag(BIT(2));  /* chờ BTF trước repeated START */
 }
 static bool fail(void){
-    /* Never hang bench if accessory is disconnected or holding SDA low. */
+    /* Không để treo bench nếu cảm biến rút ra hoặc giữ SDA mức thấp. */
     if(SR2&1u)CR1|=STOP;
     i2c_reset();return false;
 }
@@ -107,7 +107,7 @@ static bool rd(uint8_t a,uint8_t r,uint8_t *b,bool two){
         if(!flag(BIT(6)))return fail();
         b[0]=(uint8_t)DR;
     }
-    /* wait for STOP to clear before the next read */
+    /* chờ STOP xoá xong trước lần đọc sau */
     uint32_t t=millis();while(CR1&STOP)if(millis()-t>=4u)return fail();
     CR1=(CR1&~POS)|ACK;return true;
 }

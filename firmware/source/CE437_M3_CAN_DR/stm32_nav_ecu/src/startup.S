@@ -1,6 +1,6 @@
-/* STM32F407xx vector layout: RM0090 table for F405xx/407xx, FPU IRQ 81.
-   USART3 IRQ 39 = offset 0xDC; SysTick core vector = offset 0x3C.
-   All unused vectors use Default_Handler; bxCAN is polled in M3. */
+/* Bố cục vector STM32F407xx: bảng RM0090 cho F405xx/407xx, FPU IRQ 81.
+   USART3 IRQ 39 = offset 0xDC; SysTick vector lõi = offset 0x3C.
+   Mọi vector không dùng trỏ Default_Handler; M3 poll bxCAN (không dùng ngắt). */
 .syntax unified
 .cpu cortex-m4
 .thumb

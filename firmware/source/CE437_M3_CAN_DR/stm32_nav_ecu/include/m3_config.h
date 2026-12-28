@@ -1,6 +1,6 @@
 #ifndef M3_CONFIG_H
 #define M3_CONFIG_H
-/* Calibrate both targets before changing these; 25 mm is a demo scale. */
+/* Hiệu chuẩn cả hai board trước khi đổi; 25 mm chỉ là quy ước demo. */
 #ifndef M3_MM_PER_COUNT
 #define M3_MM_PER_COUNT 25.0
 #endif
@@ -8,7 +8,7 @@
 #define M3_GYRO_BIAS_DPS 0.0
 #endif
 #ifndef M3_HEADING0_DEG
-#define M3_HEADING0_DEG 0.0 /* +X east, +Y north, yaw ccw */
+#define M3_HEADING0_DEG 0.0 /* +X hướng đông, +Y hướng bắc, yaw quay ngược chiều kim đồng hồ */
 #endif
 #ifndef M3_CALIBRATED
 #define M3_CALIBRATED 0
@@ -17,12 +17,12 @@
 #define M3_LOCAL_ORIGIN 0
 #endif
 #ifndef M3_GPS_MASK_MS
-#define M3_GPS_MASK_MS 0u /* GPS mask window (ms) after first fix + delay */
+#define M3_GPS_MASK_MS 0u /* Cửa sổ giả vờ che GPS (ms) sau fix đầu + độ trễ */
 #endif
 #ifndef M3_GPS_MASK_DELAY_MS
 #define M3_GPS_MASK_DELAY_MS 5000u
 #endif
-/* Default OFF; build_m3.py enables this profile; use --no-tft otherwise. */
+/* Mặc định TẮT; build_m3.py bật profile này; muốn tắt TFT thì dùng --no-tft. */
 #ifndef CE437_TFT_PROFILE_F4VE_V2_J1
 #define CE437_TFT_PROFILE_F4VE_V2_J1 0
 #endif

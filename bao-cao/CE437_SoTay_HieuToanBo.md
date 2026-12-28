@@ -376,7 +376,7 @@ Màu: xanh lá = hợp lệ/OK; vàng = chờ/cảnh báo (WAIT_FIX, OUTAGE, NO 
 | Kit 27/12 | PCNT/TWAI OK, CAN hai chiều, Wi-Fi/MQTT, web LIVE, TFT self-test | `docs/EVIDENCE_BRINGUP_20261227.md` |
 | Kit 28/12 | screen test 14/14; HUD_FIX hiện đúng; HUD Premium nạp verify PASS, CAN vẫn chạy | `docs/EVIDENCE_BRINGUP_20261228.md` |
 | BIN | screen test `19af64e7…`; HUD_FIX `f2891f97…`; Premium `42aa82fb…` (ELF `12d1094c…`) | evidence / `HUD_FIX_FLASH_FIRST.md` |
-| ZIP firmware | 78 mục, sha `3dea4418…0821` | `firmware/README.md` |
+| ZIP firmware | 78 mục, sha `d8152890…9351` | `firmware/README.md` |
 
 ---
 

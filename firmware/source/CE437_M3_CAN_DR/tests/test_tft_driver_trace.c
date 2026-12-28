@@ -1,4 +1,4 @@
-/* Host trace test for the real tft_f4ve.c + tft_hud.c (logic only). */
+/* Test trace trên host cho đúng tft_f4ve.c + tft_hud.c (chỉ logic). */
 #include "tft_f4ve.h"
 #include "tft_hud.h"
 #include <assert.h>
@@ -36,7 +36,7 @@ void tft_test_write16(uintptr_t address,uint16_t value) {
     ++words;
     if(address==CMD) {
         assert(remaining==0u);
-        if(command==0x2a||command==0x2b)assert(params==4u); /* rejects old 2-strobe framing */
+        if(command==0x2a||command==0x2b)assert(params==4u); /* từ chối kiểu đóng gói cũ chỉ 2 lần ghi */
         command=value;params=0;
         if(command==0x2a){assert(phase==0);phase=1;}
         else if(command==0x2b){assert(phase==1);phase=2;}
@@ -116,7 +116,7 @@ int main(int argc,char **argv) {
     ready=true;
 
     unsigned n=words;
-    /* Cross x byte boundary: 0x00ff..0x0100. Verify EXACT 11 strobes. */
+    /* Vượt biên byte của x: 0x00ff..0x0100. Kiểm đúng 11 lần ghi. */
     assert(tft_rect_begin(255,200,2,2));assert(words-n==11u);
     assert(x0==255&&x1==256&&y0==200&&y1==201&&remaining==4u);
     const uint16_t a[]={0x0000,0xffff,0xf800,0x07e0,0x001f};
@@ -138,7 +138,7 @@ int main(int argc,char **argv) {
     nwin=n160=n192=words=total_pixels=0;
     tft_hud_init();
     tft_hud_snapshot_t nav={.mode_valid=true,.mode=0,.can_ok=true,
-        .wheel_valid=true,.count=123,.speed_mm_s=500}; /* representative HOST data ONLY */
+        .wheel_valid=true,.count=123,.speed_mm_s=500}; /* chỉ là dữ liệu HOST đại diện */
     tft_hud_update(&nav);
     for(unsigned i=0;i<300;i++)poll(2000);
     assert(nwin==300);
@@ -151,7 +151,7 @@ int main(int argc,char **argv) {
     preview(out,"01_WAIT_FIX_HOST");check_idle(5000);
     memcpy(unknown,fb,sizeof unknown);copy_before();
 
-    /* Actual renderer changes only the COUNT-card dirty tiles. */
+    /* Renderer thật chỉ đánh dấu dirty các tile của thẻ COUNT. */
     nav.count++;
     unsigned last=nwin;
     tft_hud_update(&nav);render(6000);
@@ -159,13 +159,13 @@ int main(int argc,char **argv) {
     assert(unchanged(0,0,320,192)&&unchanged(0,192,160,48));
     assert(!unchanged(162,193,150,31));
     check_idle(7000);
-    /* Updates mid-batch must neither restart progress nor alter static tiles. */
+    /* Cập nhật giữa chừng không được reset tiến độ hay làm đổi tile tĩnh. */
     copy_before();
     for(unsigned i=0;i<80;i++){nav.count++;tft_hud_update(&nav);poll(8000+i);}
     render(8200);check_idle(9000);
     assert(unchanged(0,0,320,192));
 
-    /* Render field edges at the protocol integer extremes. */
+    /* Vẽ biên trường với giá trị cực trị của kiểu số trong giao thức. */
     nav.mode=1;nav.gps_fix=nav.gps_age_valid=nav.position_valid=nav.heading_valid=true;
     nav.gps_age_ms=UINT32_MAX;nav.speed_mm_s=INT16_MIN;nav.yaw_mrad=INT16_MIN;
     nav.x_mm=INT32_MIN;nav.y_mm=INT32_MAX;nav.count=INT32_MIN;
@@ -179,7 +179,7 @@ int main(int argc,char **argv) {
     assert(!unchanged(0,0,320,240));
     nav.mode=1;nav.gps_age_ms=200;nav.x_mm=5000;nav.y_mm=120;nav.yaw_mrad=20;
     tft_hud_update(&nav);render(14000);preview(out,"02_GPS_TRACK_HOST");
-    /* Stale flags must clear glyphs; restoring the snapshot redraws identically. */
+    /* Cờ stale phải xoá chữ; khôi phục snapshot thì vẽ lại y hệt. */
     nav.can_ok=nav.wheel_valid=nav.position_valid=nav.heading_valid=nav.gps_fix=nav.gps_age_valid=false;
     nav.mode=0;tft_hud_update(&nav);render(15000);preview(out,"05_STALE_HOST");
     nav.can_ok=nav.wheel_valid=true;nav.count=123;nav.speed_mm_s=500;

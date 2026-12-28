@@ -1,4 +1,4 @@
-/* Nav ECU: fixed 20 Hz estimator loop; no motor output, no GPS writes. */
+/* ECU định vị: vòng ước lượng 20 Hz cố định; không điều khiển motor, không ghi GPS. */
 #include "bench.h"
 #include "hw.h"
 #include "bxcan.h"
@@ -11,7 +11,7 @@
 #include "tft_f4ve.h"
 #include "tft_hud.h"
 #endif
-#define PERIOD 50u
+#define PERIOD 50u /* 20 Hz: 50 ms/vòng */
 #define HEADER "seq,t_ms,enc_count,speed_mm_s,can_stale,imu_ok,gps_valid,mode,x_mm,y_mm,yaw_mrad,unc_cm,gps_used,recovery,flags,gz_mdps"
 static Gps gps;
 static WheelRx wheel;
@@ -35,7 +35,7 @@ static bool mask_at(uint32_t now,uint32_t anchor,bool anchored,bool *done){
  uint32_t e=now-anchor;
  if(e<M3_GPS_MASK_DELAY_MS)return false;
  if(e-M3_GPS_MASK_DELAY_MS<M3_GPS_MASK_MS)return true;
- *done=true; /* don't re-mask on millis wrap */
+ *done=true; /* không mask lại khi millis tràn */
 #else
  (void)now;(void)anchor;(void)anchored;(void)done;
 #endif
@@ -53,15 +53,15 @@ int main(void){
  if(M3_LOCAL_ORIGIN)log_line("#ORIGIN,LOCAL_ORIGIN; assumed heading; raw GPS logged but NOT used by DR");
  log_line(HEADER);
 #if CE437_TFT_PROFILE_F4VE_V2_J1
- /* FSMC TFT profile for the verified F4VE V2 J1 kit only. */
+ /* Profile TFT FSMC chỉ cho kit F4VE V2 J1 đã kiểm chứng. */
  log_line("#TFT,F4VE_V2_J1,FSMC16,HSI16; verify LCD splash visually");
  tft_init(millis());
  tft_hud_init();
  uint32_t last_tft=millis()-250u;
 #endif
- for(;;){
+ for(;;){ /* vòng chính: mọi thứ tuần tự, không RTOS */
   while(gps_pop(&c)){
-    /* optional raw NMEA echo rows for evidence */
+    /* in thêm dòng #NMEA gốc làm bằng chứng (tùy chọn) */
     if((c=='\r'||c=='\n')&&gps.collecting&&gps.n>=5&&gps.line[2]=='R'&&gps.line[3]=='M'&&gps.line[4]=='C'){
       Row r={0};txt(&r,"#NMEA,$");for(unsigned k=0;k<gps.n;k++)ch(&r,gps.line[k]);emit(&r);
     }
@@ -83,12 +83,12 @@ int main(void){
   now=millis();uint32_t due=(now-last)/PERIOD;
   if(!due){
 #if CE437_TFT_PROFILE_F4VE_V2_J1
-    /* idle pass: at most one small display op, skipped in last 5 ms before tick */
+    /* lúc rảnh: tối đa 1 thao tác màn nhỏ, bỏ qua 5 ms cuối trước tick kế */
     if(now-last < PERIOD-5u && tft_poll(now)) tft_hud_poll(now);
 #endif
     continue;
   }
-  last+=due*PERIOD;seq+=due;
+  last+=due*PERIOD;seq+=due; /* bỏ slot trễ, không dồn mẫu cũ */
   bool stale=wheel_stale(&wheel,now);
   int16_t raw=0;bool imu_ok=imu&&now-woke>=100u&&imu_z(addr,&raw);
   if(imu&&now-woke>=100u&&!imu_ok){imu=false;imu_try=millis();}
@@ -103,7 +103,7 @@ int main(void){
     seed_local_origin(&nav,&in,!stale);
   }
   DrOutput o;
-  if(!dr_step(&nav,&in,&o)){log_line("#DR_INPUT_REJECT");continue;}
+  if(!dr_step(&nav,&in,&o)){log_line("#DR_INPUT_REJECT");continue;} /* input trùng/lùi/thời gian xấu thì bỏ mẫu */
   if(!anchored&&o.gps_used){anchored=true;anchor=now;}
   Position p={scaled(o.x_m,1000),scaled(o.y_m,1000)};
   unsigned f=(o.positioned?1u:0u)|(o.heading_ok?2u:0u)|(raw_fix?4u:0u)|(o.gps_used?8u:0u)|
@@ -112,11 +112,11 @@ int main(void){
   uint32_t age=gps.ever?(now-gps.last_fix_ms)/100u:255u;
   Nav n={(int16_t)scaled(o.yaw_rad,1000),stale?0:wheel.speed,(uint8_t)o.mode,(uint8_t)f,(uint8_t)seq,
          (uint8_t)(age>=255?255:age)};
-  if(can)can_nav_pair(&p,&n);
+  if(can)can_nav_pair(&p,&n); /* gửi 0x200 + 0x201 mỗi vòng 20 Hz */
 #if CE437_TFT_PROFILE_F4VE_V2_J1
   if(now-last_tft>=250u){
     last_tft=now;
-    /* local F407 snapshot for HUD (not the ESP32 web payload) */
+    /* snapshot cục bộ cho HUD trên F407 (không phải payload web của ESP32) */
     const tft_hud_snapshot_t s={
       .t_ms=now,.gps_age_ms=gps.ever?now-gps.last_fix_ms:0u,
       .x_mm=p.x,.y_mm=p.y,.count=wheel.total,.speed_mm_s=n.speed,.yaw_mrad=n.yaw,
@@ -127,7 +127,7 @@ int main(void){
     tft_hud_update(&s);
   }
 #endif
-  if(now-last_header>=5000u){last_header=now;log_line(HEADER);}
+  if(now-last_header>=5000u){last_header=now;log_line(HEADER);} /* lặp header CSV mỗi 5 s */
   Row r={0};num(&r,seq);u(&r,now);i(&r,wheel.total);i(&r,n.speed);u(&r,stale);u(&r,imu_ok);
   u(&r,raw_fix);u(&r,n.mode);blank_or(&r,o.positioned,p.x);blank_or(&r,o.positioned,p.y);
   blank_or(&r,o.heading_ok,n.yaw);blank_or(&r,o.uncertainty_known,scaled(o.uncertainty_m,100));

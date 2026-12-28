@@ -26,8 +26,8 @@
 namespace speed_node {
 constexpr gpio_num_t CAN_TX = GPIO_NUM_25, CAN_RX = GPIO_NUM_26;
 constexpr int HALL_PIN = 32, TEST_PIN = 27;
-constexpr uint32_t PERIOD = 50, NAV_EXPIRY = 200;
-constexpr int PCNT_LIMIT = 30000;
+constexpr uint32_t PERIOD = 50, NAV_EXPIRY = 200; // 20 Hz; khung 0x200/0x201 hết hạn sau 200 ms
+constexpr int PCNT_LIMIT = 30000; // watch point ±30000, bù tràn bằng accum_count
 constexpr uint32_t ALERTS = TWAI_ALERT_BUS_OFF | TWAI_ALERT_BUS_RECOVERED |
                             TWAI_ALERT_TX_SUCCESS | TWAI_ALERT_TX_FAILED |
                             TWAI_ALERT_RX_QUEUE_FULL;
@@ -45,7 +45,7 @@ int16_t reportSpeed, yaw_mrad;
 uint8_t navMode, navFlags, gpsAge, wheelSeq, navSeq;
 uint32_t txGood, txSkipped, txFailed, rxXY, rxStatus, busOffs, serialDropped, rxOverflow;
 uint32_t lastHeader;
-// YYYY-m-d provenance belongs in capture filenames. MID STREAM: plain header repeats every 5s.
+// Ngày tháng để trong tên file capture. Giữa luồng CSV: header lặp lại mỗi 5 s.
 constexpr const char* HEADER = "t_ms,enc_count,speed_mm_s,x_mm,y_mm,yaw_mrad,mode,flags,gps_age_100ms,can_ok,seq,nav_seq,xy_age_ms,nav_age_ms,input_mode,tx_ok,tx_skip,rx_xy,rx_nav,bus_off,serial_drop,tx_fail,rx_overflow,wheel_valid";
 
 uint16_t read16(const uint8_t* p) { return uint16_t(p[0]) | (uint16_t(p[1]) << 8); }
@@ -58,10 +58,10 @@ void put16(uint8_t* b, uint16_t u) { b[0]=uint8_t(u); b[1]=uint8_t(u >> 8); }
 void put32(uint8_t* b, uint32_t u) { for (unsigned i=0;i<4;++i) { b[i]=uint8_t(u); u >>= 8; } }
 
 bool startCounter() {
-  pinMode(HALL_PIN, INPUT_PULLUP);                // external pull-up preferred
+  pinMode(HALL_PIN, INPUT_PULLUP);                // ưu tiên pull-up ngoài
   pcnt_unit_config_t cfg = {};
   cfg.high_limit = PCNT_LIMIT; cfg.low_limit = -PCNT_LIMIT;
-  cfg.flags.accum_count = 1;                     // compensate when HW limit clears 16-bit counter
+  cfg.flags.accum_count = 1;                     // bù khi bộ đếm phần cứng chạm giới hạn và bị xoá (accum_count)
   if (pcnt_new_unit(&cfg, &unit) != ESP_OK) return false;
   pcnt_chan_config_t cc = {};
   cc.edge_gpio_num = HALL_PIN; cc.level_gpio_num = -1;
@@ -71,14 +71,14 @@ bool startCounter() {
   if (pcnt_channel_set_level_action(channel, PCNT_CHANNEL_LEVEL_ACTION_KEEP,
                                     PCNT_CHANNEL_LEVEL_ACTION_KEEP) != ESP_OK) return false;
   pcnt_glitch_filter_config_t filter = {};
-  filter.max_glitch_ns = 1000;                   // ignore tiny glitches, NOT a push-button debounce
+  filter.max_glitch_ns = 1000;                   // lọc gai nhỏ, KHÔNG phải chống dội nút nhấn
   if (pcnt_unit_set_glitch_filter(unit, &filter) != ESP_OK ||
       pcnt_unit_add_watch_point(unit, PCNT_LIMIT) != ESP_OK ||
       pcnt_unit_add_watch_point(unit, -PCNT_LIMIT) != ESP_OK ||
       pcnt_unit_enable(unit) != ESP_OK || pcnt_unit_clear_count(unit) != ESP_OK ||
       pcnt_unit_start(unit) != ESP_OK) return false;
 #if !INPUT_MODE_HALL
-  // 20 Hz at 14 bits is achievable from the classic ESP32 LEDC sources.
+  // LEDC của ESP32 classic đủ chia để ra 20 Hz ở độ phân giải 14 bit.
   if (!ledcAttach(TEST_PIN, PWM_TEST_HZ, 14) || !ledcWrite(TEST_PIN, 8192)) return false;
 #endif
   return true;
@@ -94,7 +94,7 @@ bool startCan() {
   driverReady=true; return twai_start()==ESP_OK;
 }
 
-// One TX in flight (single-shot); link ACK can only be the F407, not an app receipt.
+// Mỗi lúc chỉ 1 khung đang gửi (single-shot); ACK tầng link chỉ có thể là F407, không phải xác nhận tầng ứng dụng.
 void serviceCAN() {
   if (!driverReady) return;
   uint32_t a=0; (void)twai_read_alerts(&a, 0);
@@ -104,7 +104,7 @@ void serviceCAN() {
     inFlight=false;
   }
   if (a & TWAI_ALERT_TX_FAILED) { ++txFailed; inFlight=false; }
-  if (a & TWAI_ALERT_RX_QUEUE_FULL) ++rxOverflow;  // event count; alerts may coalesce
+  if (a & TWAI_ALERT_RX_QUEUE_FULL) ++rxOverflow;  // đếm theo cờ báo; nhiều sự kiện có thể gộp chung một alert
   if (a & TWAI_ALERT_BUS_OFF) {
     ++busOffs; running=false; inFlight=false; haveXY=haveStatus=false; syncNeeded();
     (void)twai_initiate_recovery();
@@ -122,8 +122,8 @@ void serviceCAN() {
     }
   }
   twai_message_t msg={};
-  for (int i=0;i<32 && twai_receive(&msg,0)==ESP_OK;++i) {
-    if (msg.extd || msg.rtr || msg.data_length_code!=8) continue;
+  for (int i=0;i<32 && twai_receive(&msg,0)==ESP_OK;++i) { // đọc tối đa 32 khung sẵn có, không chờ
+    if (msg.extd || msg.rtr || msg.data_length_code!=8) continue; // chỉ nhận khung chuẩn DLC 8
     if (msg.identifier==0x200) {
       x_mm=signed32(read32(msg.data)); y_mm=signed32(read32(msg.data+4));
       haveXY=true; xyTime=millis(); ++rxXY;
@@ -135,7 +135,7 @@ void serviceCAN() {
 }
 
 void commandPoll() {
-  // Serial "pause"/"resume" (LF) injects wheel-TX faults.
+  // Gõ pause/resume (LF) trên Serial để tiêm lỗi ngừng phát 0x100.
   static char line[24]; static uint8_t n=0;
   for (int i=0;i<32 && Serial.available();++i) {
     char c=char(Serial.read());
@@ -155,7 +155,7 @@ bool readWheel(uint32_t now) {
     reportSpeed=0; syncNeeded(); return false;
   }
   uint32_t raw=uint32_t(c), dt=now-lastReadMs, delta=raw-lastRaw;
-  // Forward-only; first sample after reset is baseline.
+  // Chỉ đi tới; mẫu đầu sau reset là baseline.
   reportCount=signed32(raw);
   if (baseline || !dt) reportSpeed=0;
   else {
@@ -169,7 +169,7 @@ void sendWheel(bool ok) {
   if (!running || inFlight || paused) { ++txSkipped; return; }
   twai_message_t m={}; m.identifier=0x100; m.data_length_code=8; m.ss=1;
   put32(m.data,uint32_t(reportCount)); put16(m.data+4,uint16_t(reportSpeed));
-  m.data[6]=wheelSeq; m.data[7]=(ok?1:0) | (resetPending?4:0); // bit1=0: direction unknown
+  m.data[6]=wheelSeq; m.data[7]=(ok?1:0) | (resetPending?4:0); // bit1=0: chưa biết chiều quay
   if (twai_transmit(&m,0)==ESP_OK) {
     inFlight=true; flightSync=resetPending && ok; flightGeneration=syncGeneration;
   } else ++txSkipped;
@@ -179,7 +179,7 @@ void num(char* dst, size_t n, bool known, int32_t value) {
   if(known) snprintf(dst,n,"%" PRId32,value); else dst[0]='\0';
 }
 void emitCSV(uint32_t now, bool wheelValid) {
-  // 0x200 has no seq: expose per-frame ages, no atomic-pair assumption.
+  // 0x200 không có seq: phơi tuổi riêng từng khung, không giả định cặp đến cùng lúc.
   uint32_t xyAge=now-xyTime, statAge=now-navTime;
   bool posFresh=running && haveXY && xyAge< NAV_EXPIRY;
   bool navFresh=running && haveStatus && statAge< NAV_EXPIRY;
@@ -199,7 +199,7 @@ void emitCSV(uint32_t now, bool wheelValid) {
   else ++serialDropped;
 }
 #if ENABLE_OLED
-// Optional OLED (SSD1306 128x64, HW SPI); check strap/PSRAM pins on your board.
+// OLED tùy chọn (SSD1306 128x64, SPI cứng); kiểm chân strap/PSRAM trên board của bạn.
 constexpr int OLED_SCK=5, OLED_MOSI=23, OLED_RST=17, OLED_DC=16, OLED_CS=18;
 constexpr uint32_t OLED_PERIOD=400;
 Adafruit_SSD1306 oled(128,64,&SPI,OLED_DC,OLED_RST,OLED_CS,4000000UL);
@@ -207,13 +207,13 @@ bool oledReady=false;
 uint32_t lastOled=0;
 
 void oledBegin() {
-  SPI.begin(OLED_SCK, -1, OLED_MOSI, OLED_CS); // do not use implicit default SPI pins
-  oledReady=oled.begin(SSD1306_SWITCHCAPVCC,0,true,false); // our SPI already initialized
+  SPI.begin(OLED_SCK, -1, OLED_MOSI, OLED_CS); // không dùng chân SPI mặc định
+  oledReady=oled.begin(SSD1306_SWITCHCAPVCC,0,true,false); // SPI đã được khởi tạo sẵn ở trên
   if(!oledReady) {
     Serial.println("#OLED init FAIL, continuing CAN/CSV");
     return;
   }
-  // SPI is write-only: a true result does not detect whether a panel is connected.
+  // SPI chỉ ghi: kết quả true không chứng minh có màn hình cắm thật hay không.
   Serial.println("#OLED buffer/init OK; physical panel not detected over SPI");
   oled.setTextSize(1); oled.setTextColor(SSD1306_WHITE); oled.setTextWrap(false);
   oled.clearDisplay(); oled.setCursor(0,0); oled.println("CE437 M3");
@@ -246,7 +246,7 @@ void serviceOLED(bool wheelValid) {
   oled.clearDisplay(); oled.setCursor(0,0);
   oled.println(INPUT_MODE_HALL?"CE437 M3 HALL":"CE437 M3 PWM SIM");
   if(statusFresh) {
-    // GPS age flag is only current while nav status is fresh; 255 is saturated/unknown.
+    // Tuổi GPS chỉ đáng tin khi nav status còn mới; 255 là bão hoà/không rõ.
     if(gpsAge==255) snprintf(line,sizeof line,"CAN:%s A:SAT/?",link?"OK":"--");
     else snprintf(line,sizeof line,"CAN:%s A:%u.%us",link?"OK":"--",unsigned(gpsAge/10),unsigned(gpsAge%10));
   } else snprintf(line,sizeof line,"CAN:-- A:--");
@@ -269,7 +269,7 @@ void serviceOLED(bool wheelValid) {
   if(heading) snprintf(line,sizeof line,"YAW:%d mrad",int(yaw_mrad));
   else snprintf(line,sizeof line,"YAW:--");
   oled.println(line);
-  // OLED push ~2.05 ms at 4 MHz, 2.5 Hz; never inside the 20 Hz path.
+  // Đẩy OLED ~2,05 ms ở 4 MHz, tần số 2,5 Hz; không bao giờ nằm trong đường 20 Hz.
   oled.display();
 }
 #endif
@@ -278,7 +278,7 @@ void begin() {
   Serial.setTxBufferSize(1024);
   Serial.begin(115200);
 #if ENABLE_OLED
-  oledBegin(); // before the PCNT/CAN timing loop starts
+  oledBegin(); // chạy trước khi vào vòng timing PCNT/CAN
 #endif
   sensorReady=startCounter();
   running=startCan();
@@ -292,12 +292,12 @@ void begin() {
 void poll() {
   commandPoll(); serviceCAN();
 #if WEB_ENABLE
-  ce437_web::reportStatus(); // comments only, same task as CSV
+  ce437_web::reportStatus(); // chỉ in trạng thái, cùng task với CSV
 #endif
   uint32_t now=millis(), delta=now-ticker;
   if (delta>=PERIOD) {
-    // Wrap-safe tick; never burst stale samples.
-    uint32_t slots=delta/PERIOD; ticker+=slots*PERIOD; wheelSeq+=uint8_t(slots);
+    // Tick an toàn khi millis tràn; không bắn bù mẫu cũ.
+    uint32_t slots=delta/PERIOD; ticker+=slots*PERIOD; wheelSeq+=uint8_t(slots); // bỏ slot trễ, không dồn mẫu
     txSkipped+=slots-1;
     bool ok=readWheel(now); sendWheel(ok);
     if (now-lastHeader>=5000 && Serial.availableForWrite()>int(strlen(HEADER)+2)) {
@@ -305,7 +305,7 @@ void poll() {
     }
     emitCSV(now,ok);
 #if WEB_ENABLE
-    // Value-copy snapshot; worker never reads speed_node globals.
+    // Chép giá trị snapshot; task mạng không bao giờ đọc biến toàn cục của speed_node.
     ce437_web::TelemetrySnapshot snap{};
     snap.t_ms=now; snap.xy_received_ms=xyTime; snap.nav_received_ms=navTime;
     snap.count=reportCount; snap.x_mm=x_mm; snap.y_mm=y_mm;
@@ -322,4 +322,4 @@ void poll() {
   }
   delay(1);
 }
-} // namespace speed_node
+} // hết namespace speed_node

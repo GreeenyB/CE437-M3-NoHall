@@ -44,7 +44,7 @@ static bool local_xy(const DrState *s,const DrInput *in,double *x,double *y){
     const double radius=6371000.0;
     *x=radius*s->cos_lat0*radians(dl);
     *y=radius*radians(in->lat_e7*1e-7-s->lat0_deg);
-    /* Local model intended for <=10 km, not global navigation. */
+    /* Mô hình cục bộ cho <=10 km, không phải định vị toàn cầu. */
     return hypot(*x,*y)<=10000.0;
 }
 static bool imu_valid(const DrInput *i) {
@@ -55,7 +55,7 @@ bool dr_step(DrState *s,const DrInput *in,DrOutput *out) {
     uint32_t dt=0,seq_delta=0;
     if(s->have_input){
         dt=in->t_ms-s->prev.t_ms;seq_delta=in->seq-s->prev.seq;
-        /* modulo subtraction: wrap-safe, rejects reset/backward data */
+        /* trừ theo modulo uint32: an toàn khi tràn, loại dữ liệu reset/lùi */
         if(!dt||dt>INT32_MAX||!seq_delta||seq_delta>INT32_MAX)return false;
     }
     *out=(DrOutput){0};
@@ -72,8 +72,8 @@ bool dr_step(DrState *s,const DrInput *in,DrOutput *out) {
        (in->gps_valid&&in->gps_age_ms==DR_GPS_AGE_UNKNOWN))out->flags|=DR_F_GPS_STALE;
     if(in->mask)out->flags|=DR_F_MASKED;
 
-    uint32_t fix_tick=in->t_ms-in->gps_age_ms;
-    /* fix identity by arrival tick, also while masked */
+    uint32_t fix_tick=in->t_ms-in->gps_age_ms; /* thời điểm receiver nhận xong fix */
+    /* nhận diện fix mới theo tick nhận, kể cả khi đang mask */
     bool projectable=false;
     if(out->gps_fresh){
         if(!s->have_seen_fix ||
@@ -86,7 +86,7 @@ bool dr_step(DrState *s,const DrInput *in,DrOutput *out) {
         if(!projectable)out->flags|=DR_F_GPS_REJECT;
     }
     bool eligible=out->gps_fresh&&!in->mask&&projectable;
-    /* after a mask, reject a fix older than the last masked row */
+    /* sau mask, loại fix cũ hơn dòng bị mask cuối cùng */
     if(in->mask)s->wait_new=true;
     bool after_mask_ok=!(s->have_input&&s->prev.mask)||
         (fix_tick-s->prev.t_ms<=INT32_MAX&&fix_tick!=s->prev.t_ms);
@@ -103,7 +103,7 @@ bool dr_step(DrState *s,const DrInput *in,DrOutput *out) {
         bool not_saturated=in->enc_count!=INT32_MIN&&in->enc_count!=INT32_MAX&&
                           s->prev.enc_count!=INT32_MIN&&s->prev.enc_count!=INT32_MAX;
         double ds=(double)counts*c->meters_per_count*c->wheel_sign;
-        /* allow one count of quantization at low speed */
+        /* cho phép sai số lượng tử 1 xung ở tốc độ thấp */
         out->wheel_delta_ok=not_saturated&&(c->quadrature||counts>=0)&&isfinite(ds)&&
             fabs(ds)<=c->max_speed_mps*out->dt_s+c->meters_per_count;
         if(out->wheel_delta_ok)out->ds_m=ds;
@@ -111,19 +111,19 @@ bool dr_step(DrState *s,const DrInput *in,DrOutput *out) {
         if(s->positioned){
             if(!timing_ok||!gyro_ok)s->heading_ok=false;
             if(timing_ok&&gyro_ok&&s->heading_ok){
-                /* trapezoidal gyro, bias-corrected, midpoint yaw */
-                double gz=((double)in->gz_mdps+s->prev.gz_mdps)*.0005-c->bias_dps;
-                double turn=radians(c->gyro_sign*gz)*out->dt_s;
+                /* gyro trung bình hình thang, trừ bias, cộng góc theo midpoint */
+                double gz=((double)in->gz_mdps+s->prev.gz_mdps)*.0005-c->bias_dps; /* trung bình hình thang 2 mẫu (mdps->dps), trừ bias */
+                double turn=radians(c->gyro_sign*gz)*out->dt_s; /* góc quay rad trong bước */
                 if(out->wheel_delta_ok){
                     s->x+=out->ds_m*cos(s->yaw+turn/2.0);
                     s->y+=out->ds_m*sin(s->yaw+turn/2.0);
                     out->propagated=true;
-                    /* heuristic additive budget, not covariance */
+                    /* cộng dồn heuristic, không phải ma trận hiệp phương sai */
                     double unc=s->yaw_unc_deg+c->bias_unc_dps*out->dt_s;
                     double a=fmin(unc,90.0);
                     s->uncertainty+=fabs(out->ds_m)*(c->wheel_frac+sin(radians(a)));
                 }else s->chain_ok=false;
-                s->yaw=wrap(s->yaw+turn);
+                s->yaw=wrap(s->yaw+turn); /* chuẩn hoá yaw về [-pi, pi) */
                 s->yaw_unc_deg=fmin(180.0,s->yaw_unc_deg+c->bias_unc_dps*out->dt_s);
             }else s->chain_ok=false;
         }
@@ -131,7 +131,7 @@ bool dr_step(DrState *s,const DrInput *in,DrOutput *out) {
 
     if(!s->positioned){
         if(accept){
-            /* heading assumed known now */
+            /* fix đầu tiên: chốt heading coi như đã biết */
             s->lat0_deg=in->lat_e7*1e-7;s->lon0_deg=in->lon_e7*1e-7;
             s->cos_lat0=cos(radians(s->lat0_deg));
             s->x=s->y=0;s->positioned=true;s->heading_ok=true;s->chain_ok=true;
@@ -158,8 +158,8 @@ bool dr_step(DrState *s,const DrInput *in,DrOutput *out) {
                 out->since_anchor_ms=in->t_ms-s->anchor_tick;
                 s->mode=DR_RECOVERY;
             }else s->mode=DR_GPS_TRACK;
-            /* propagate, save pre-correction, then snap */
-            s->x=out->gps_x_m;s->y=out->gps_y_m;
+            /* lan truyền, lưu vị trí trước hiệu chỉnh, rồi snap về GPS */
+            s->x=out->gps_x_m;s->y=out->gps_y_m; /* snap về GPS, reset uncertainty */
             s->chain_ok=true;s->uncertainty=c->gps_nominal_m;
             s->last_used_fix=fix_tick;s->anchor_tick=in->t_ms;s->have_used_fix=true;
             s->wait_new=false;out->gps_used=true;

@@ -1,4 +1,4 @@
-/* Host replay adapter for the same dr2d.c as the STM32.
+/* Adapter replay trên host dùng đúng dr2d.c như STM32.
  * Input: seq,t_ms,enc_count,gz_mdps,lat_e7,lon_e7,gps_age_ms,mask */
 #include "dr2d.h"
 #include <inttypes.h>
@@ -6,7 +6,7 @@
 
 int main(void) {
     DrConfig cfg = dr_config_defaults();
-    /* Synthetic heading; +1% wheel scale error, no bias calibration. */
+    /* Heading tổng hợp; sai hệ số xung +1%, không hiệu chuẩn bias. */
     cfg.meters_per_count = 0.02525;
     cfg.bias_dps = 0;
     cfg.heading0_deg = 0;

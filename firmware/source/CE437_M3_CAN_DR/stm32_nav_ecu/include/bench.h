@@ -24,6 +24,6 @@ typedef struct {
     int16_t gz_raw;
     bool imu_ok;
 } Sample;
-/* Returns length excluding NUL; zero if insufficient capacity. No dynamic allocation. */
+/* Trả độ dài chưa tính NUL; 0 nếu buffer không đủ. Không cấp phát động. */
 size_t bench_csv(char *dst, size_t cap, const Sample *s, const Gps *g);
 #endif

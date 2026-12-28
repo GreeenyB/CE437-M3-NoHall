@@ -7,7 +7,7 @@ static int hex(char c) {
     return -1;
 }
 static bool digit(char c) { return c >= '0' && c <= '9'; }
-/* ddmm.mmmm / dddmm.mmmm -> degrees * 1e7 */
+/* ddmm.mmmm / dddmm.mmmm -> độ * 1e7 */
 static bool coord(const char *p, const char *hem, bool lon, int32_t *res) {
     unsigned nd = lon ? 3u : 2u, deg=0, whole=0, frac=0, scale=1000000u;
     for (unsigned i=0; i<nd; i++) { if (!digit(*p)) return false; deg=deg*10u+(unsigned)(*p++-'0'); }
@@ -30,7 +30,7 @@ static bool coord(const char *p, const char *hem, bool lon, int32_t *res) {
     return true;
 }
 static void parse(Gps *g, uint32_t now) {
-    /* input excludes '$' and line ending; commas preserved until checksum verified */
+    /* input không có '$' và xuống dòng; giữ dấu phẩy tới khi kiểm xong checksum */
     char *p=g->line, *star=p; unsigned sum=0u;
     while (*star && *star!='*') sum^=(uint8_t)*star++;
     if (!*star || !star[1] || !star[2] || star[3] || hex(star[1])<0 || hex(star[2])<0 ||

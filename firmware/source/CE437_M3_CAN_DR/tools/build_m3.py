@@ -26,13 +26,13 @@ def host():
         run(cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-I"+str(NAV/"include"),
             "-I"+str(ROOT/"common"), *sources, ROOT/"tests"/("test_"+unit+".c"), "-lm", "-o", binary)
         run(binary)
-    # Host tests for the HUD formatter/renderer with a mock TFT driver.
+    # Test host cho formatter/renderer HUD với driver TFT giả.
     for selftest in (0,1):
         binary=out/(f"tft_hud_{selftest}"+(".exe" if os.name=="nt" else ""))
         run(cc,"-std=c11","-O2","-Wall","-Wextra","-Werror","-I"+str(NAV/"include"),
             f"-DCE437_TFT_SELFTEST={selftest}", NAV/"src/tft_hud.c", ROOT/"tests/test_tft_hud.c", "-o",binary)
         run(binary)
-    # Trace test: real TFT driver + HUD against an MMIO sink (CASET/PASET count).
+    # Test trace: đúng driver TFT + HUD chạy trên sink MMIO (đếm CASET/PASET).
     binary=out/("tft_driver_trace"+(".exe" if os.name=="nt" else ""))
     run(cc,"-std=c11","-O2","-Wall","-Wextra","-Werror","-I"+str(NAV/"include"),
         "-DCE437_TFT_PROFILE_F4VE_V2_J1=1","-DCE437_TFT_TRACE_TEST=1","-DCE437_TFT_SELFTEST=0",
@@ -43,7 +43,7 @@ def host():
 def firmware(a):
     profile = "f407ve_loopback" if a.loopback else "f407ve"
     if a.tft_f4ve: profile += "_tft_selftest" if a.tft_selftest else "_tft"
-    # Keep diagnostic binaries out of the release slot, even if built last.
+    # Không để bản chẩn đoán chiếm chỗ bản release, kể cả khi build sau cùng.
     if a.local_origin: profile += "_local"
     if a.mask_ms: profile += f"_mask{a.mask_ms}_delay{a.mask_delay_ms}"
     out=OUT/profile;out.mkdir(exist_ok=True,parents=True)

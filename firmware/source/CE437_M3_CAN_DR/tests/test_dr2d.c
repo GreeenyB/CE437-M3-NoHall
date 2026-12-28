@@ -99,7 +99,7 @@ static void gps_edges(void){
     o=step(&s,fix(base(0,29,5),50,0,0));
     T(o.gps_fresh&&!o.gps_used&&!o.gps_new&&o.chain_ok);NEAR(o.x_m,.05,1e-9);
     o=step(&s,fix(base(1,79,10),0,0,12));T(o.gps_new&&o.gps_used);
-    /* Cached fix first appearing just after unmask but with arrival <= last masked row. */
+    /* Fix đệm xuất hiện ngay sau khi hết mask nhưng thời điểm nhận <= dòng mask cuối. */
     T(dr_init(&s,&c));step(&s,fix(base(0,0,0),0,0,0));
     DrInput i=base(1,50,5);i.mask=true;step(&s,i);
     o=step(&s,fix(base(2,100,10),50,0,5));T(o.gps_new&&!o.gps_used&&o.mode==DR_OUTAGE);

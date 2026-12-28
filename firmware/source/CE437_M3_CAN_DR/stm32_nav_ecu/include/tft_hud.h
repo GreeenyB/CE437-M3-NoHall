@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* Host-testable screen formatter and cooperative renderer; no framebuffer. */
+/* Bộ định dạng màn hình chạy test được trên host + renderer hợp tác; không framebuffer. */
 #ifndef CE437_TFT_SELFTEST
 #define CE437_TFT_SELFTEST 0
 #endif
@@ -12,7 +12,7 @@
 #define TFT_HUD_ROWS 10u
 #define TFT_HUD_COLS 26u
 
-/* An assumption about the speed ECU build, not measured wire/source detection. */
+/* Giả định về bản build của ECU tốc độ, không phải đo dây/nguồn tín hiệu thực tế. */
 #ifndef TFT_HUD_INPUT_HALL
 #define TFT_HUD_INPUT_HALL 0
 #endif
@@ -28,13 +28,13 @@ typedef struct {
 
 typedef char tft_hud_rows_t[TFT_HUD_ROWS][TFT_HUD_COLS + 1u];
 
-/* Format fixed-width rows; NULL snapshot = unknown data. */
+/* Định dạng các dòng cố định 26 cột; snapshot NULL = dữ liệu chưa rõ. */
 void tft_hud_format(const tft_hud_snapshot_t *s, tft_hud_rows_t rows);
-/* Call once after startup. */
+/* Gọi một lần sau khi khởi động. */
 void tft_hud_init(void);
-/* Call ~4 Hz from the 20 Hz loop. */
+/* Gọi ~4 Hz từ vòng lặp 20 Hz. */
 void tft_hud_update(const tft_hud_snapshot_t *s);
-/* Idle call: one 16x16 tile (<=256 px) per call, never waits. */
+/* Gọi lúc rảnh: mỗi lần vẽ đúng 1 tile 16x16 (<=256 px), không chờ. */
 void tft_hud_poll(uint32_t now_ms);
 
 #endif

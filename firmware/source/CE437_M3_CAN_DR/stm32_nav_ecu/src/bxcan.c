@@ -1,4 +1,4 @@
-/* STM32F407 bxCAN (CAN1), bare-metal registers; 250 kbit/s. */
+/* bxCAN (CAN1) STM32F407, viết trực tiếp thanh ghi; 250 kbit/s. */
 #include "bxcan.h"
 #include "hw.h"
 #define R(a) (*(volatile uint32_t *)(uintptr_t)(a))
@@ -32,18 +32,18 @@ bool can_begin(void){
  R(GPB+8)=(R(GPB+8)&~(15u<<16))|(5u<<16);
  R(GPB+0xc)=(R(GPB+0xc)&~(15u<<16))|(1u<<16);
  R(GPB)=(R(GPB)&~(15u<<16))|(10u<<16);
- /* clear SLEEP + INRQ; TXFP order, NART single-shot, ABOM auto-recovery */
+ /* thoát SLEEP + vào INRQ; TXFP theo thứ tự, NART single-shot, ABOM tự phục hồi */
  MCR=B(0)|B(2)|B(4)|B(6);
  if(!wait_inak(true))return false;
- BTR=(CAN_LOOPBACK?(B(30)|B(31)):0u)|(1u<<20)|(12u<<16)|3u; /* SJW=1, BS2=2, BS1=13, prescaler=4 */
- C(0x200)|=1u; /* FINIT; retain reset CAN2SB */
+ BTR=(CAN_LOOPBACK?(B(30)|B(31)):0u)|(1u<<20)|(12u<<16)|3u; /* SJW=1, BS2=2 tq, BS1=13 tq, prescaler=4 (tổng 16 tq/bit) */
+ C(0x200)|=1u; /* bật FINIT; giữ nguyên CAN2SB sau reset */
  C(0x21c)&=~1u;C(0x204)&=~1u;C(0x20c)|=1u;C(0x214)&=~1u;
- C(0x240)=ID_WHEEL<<21;C(0x244)=(0x7ffu<<21)|B(2)|B(1); /* exact std data id, exclude RTR & IDE */
+ C(0x240)=ID_WHEEL<<21;C(0x244)=(0x7ffu<<21)|B(2)|B(1); /* khớp đúng ID chuẩn, loại khung RTR và IDE */
  C(0x21c)|=1u;C(0x200)&=~1u;
  MCR&=~1u;prev_boff=false;
  if(!wait_inak(false))return false;
 #if CAN_LOOPBACK
- /* internal loopback smoke test only */
+ /* chỉ để test loopback nội bộ */
  Wheel tx={123,-45,7,W_VALID},rx={0};uint8_t d[8];wheel_encode(d,&tx);send(0,ID_WHEEL,d);
  uint32_t start=millis();
  do{if(can_wheel(&rx)){
@@ -73,20 +73,20 @@ bool can_wheel(Wheel *w){
  while((RF0R&3u)!=0u){
   uint32_t ir=C(0x1b0),len=C(0x1b4)&15u;uint8_t d[8];
   unpack(C(0x1b8),d);unpack(C(0x1bc),d+4);RF0R=B(5);
-  if(!(ir&6u)&&wheel_decode(ir>>21,len,d,w)){cs.rx++;return true;}
+  if(!(ir&6u)&&wheel_decode(ir>>21,len,d,w)){cs.rx++;return true;} /* IDE/RTR=0 và ID/DLC khớp */
   cs.bad_rx++;
  }
  return false;
 }
 static void send(unsigned mb,uint32_t id,const uint8_t *d){
  unsigned o=0x180u+16*mb; C(o+4)=8;C(o+8)=pack(d);C(o+12)=pack(d+4);
- C(o)=(id<<21)|1u; /* TXRQ last */
+ C(o)=(id<<21)|1u; /* ghi TXRQ sau cùng để kích hoạt gửi */
 }
 bool can_nav_pair(const Position *p,const Nav *n){
  unsigned free=(TSR>>26)&7u;
- if((ESR&B(2))||!free||!(free&(free-1u))){cs.tx_skip++;return false;}
+ if((ESR&B(2))||!free||!(free&(free-1u))){cs.tx_skip++;return false;} /* cần >= 2 mailbox trống, không bus-off */
  unsigned a=0;while(!(free&(1u<<a)))a++;free&=~(1u<<a);
  unsigned b=0;while(!(free&(1u<<b)))b++;
  uint8_t d[8];position_encode(d,p);send(a,ID_POSITION,d);nav_encode(d,n);send(b,ID_NAV,d);
- cs.tx_pair++;return true; /* enqueued, NOT proof that peer received */
+ cs.tx_pair++;return true; /* đã xếp lên mailbox, KHÔNG chứng minh node kia đã nhận */
 }

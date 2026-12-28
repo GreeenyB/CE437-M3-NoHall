@@ -1,19 +1,19 @@
-// CE437 M3 speed ECU: Arduino-ESP32 3.3.11, classic ESP32 DevKit, 115200.
-// NoHall (default): PWM jumper GPIO27 -> GPIO32; power off before rewiring.
+// CE437 M3: ECU tốc độ, Arduino-ESP32 3.3.11, ESP32 DevKit classic, Serial 115200.
+// NoHall (mặc định): jumper PWM GPIO27 -> GPIO32; tắt nguồn trước khi đổi dây.
 #ifndef INPUT_MODE_HALL
 #define INPUT_MODE_HALL 0
 #endif
 #ifndef MM_PER_COUNT
-#define MM_PER_COUNT 25.0f   // assumed demo scale, not a physical calibration
+#define MM_PER_COUNT 25.0f   // hệ số giả định của demo, không phải hiệu chuẩn thực tế
 #endif
 #ifndef PWM_TEST_HZ
 #define PWM_TEST_HZ 20
 #endif
-// No ESP32 OLED in the NoHall build.
+// Bản NoHall không dùng OLED trên ESP32.
 #ifndef ENABLE_OLED
 #define ENABLE_OLED 0
 #endif
-// Wi-Fi credentials are placeholders; never commit real ones.
+// Tài khoản Wi-Fi để placeholder; không commit thông tin thật.
 #ifndef WEB_ENABLE
 #define WEB_ENABLE 1
 #endif

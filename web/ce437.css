@@ -137,14 +137,14 @@
 .atlas-replay-spread{padding:15px}.atlas-limit-stamp{max-width:none;grid-template-columns:1fr 1fr;align-items:start;padding:14px;gap:12px}.atlas-limit-stamp strong{font-size:28px;grid-row:1/3;grid-column:2;line-height:1}.atlas-limit-stamp small{grid-column:1}
 }
 
-/* Final type/overlay check using the actual downloaded display font. */
+/* Kiểm tra kiểu chữ/lớp phủ cuối cùng bằng font hiển thị thật đã tải về. */
 #project-title {letter-spacing:-.03em}
 .poster-bottom p {position:relative;background:var(--paper)}
 .poster-grid {opacity:.30; width:47%}
 @media(max-width:800px){.poster-grid{width:68%;opacity:.18}}
 @media(max-width:600px){#project-title{letter-spacing:-.035em; font-size:clamp(43px,11.8vw,66px)}.poster-grid{width:85%;opacity:.13}}
 
-/* Edition 03: signal-path plate, distinctly separate test register and real-time source. */
+/* Edition 03: bảng đường tín hiệu, tách riêng phần kiểm thử và nguồn thời gian thực. */
 .lead-spread{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.85fr);align-items:center;gap:clamp(28px,5vw,88px);padding:28px 0 31px}
 .lead-kicker,.signal-plate figcaption span,.signal-legend,.source-bar,.bench-log time{font:500 12px/1.5 var(--mono)}
 .lead-kicker{display:flex;align-items:center;gap:8px;color:var(--muted);margin:0}.lead-kicker i,.signal-legend i{width:11px;height:11px;border:1px solid var(--ink);background:var(--acid)}
@@ -157,12 +157,12 @@
 @media(max-width:810px){.lead-spread{grid-template-columns:1.2fr .8fr;gap:20px}.lead-copy #project-title{font-size:clamp(45px,6.9vw,66px)}.signal-legend span{display:none}.lead-deck{font-size:16px}.source-bar{align-items:start;flex-wrap:wrap}.source-bar span:last-child{text-align:left}}
 @media(max-width:620px){.lead-spread{grid-template-columns:1fr;gap:16px;padding:15px 0 18px}.lead-copy #project-title{font-size:clamp(43px,10.4vw,63px);margin:9px 0 12px}.lead-links{margin-top:13px}.signal-plate{margin-right:4px}.signal-plate svg{height:124px}.signal-plate figcaption,.signal-legend{padding:5px 10px}.signal-legend span{display:block}.source-bar{gap:3px}.source-bar span{width:100%}.bench-log{grid-template-columns:1fr}.bench-log header{padding:14px}.bench-log ol{border-left:0;border-top:1px solid var(--ink)}.bench-log li{padding:12px}.bench-log header .atlas-marginal{margin-bottom:3px}.bench-log h3{margin-bottom:4px}}
 
-/* Edition 04: day/night atlas. Printed diagram PNGs are never inverted. */
+/* Edition 04: atlas ngày/đêm. Ảnh sơ đồ PNG in không bao giờ bị đảo màu. */
 :root{--minor:#4b5953;--subdued:#43524b;--headline-alt:#25483e;--hero-copy:#374c41;--panel:#fafbf7;--missing:#f9faf6;--hover-surface:#dce1d6;--plate-shadow:#d9dfd2;--notice-bg:#edf0e7;--notice-ink:#354a3e;--bench-panel:#e5eadf;--formula-rule:rgba(11,33,27,.07);--backdrop:rgba(11,33,27,.85);--outage-wash:rgba(216,242,74,.5);--signal-node:#eef1e8;--chart-axis:#809087;--chart-grid:rgba(11,33,27,.14);--on-acid:#0B211B;--plate-paper:#fff;--plate-ink:#0B211B;--plate-focus:#1E43E6;--hover-ink:var(--acid);--hover-bg:var(--ink);}
 :root[data-theme=dark]{color-scheme:dark;--paper:#101915;--white:#192620;--ink:#E7F0E5;--acid:#D8F24A;--muted:#B4C5B8;--blue:#A9BDFF;--line:#668175;--minor:#BBCBC0;--subdued:#B7CCBF;--headline-alt:#B4D2BE;--hero-copy:#C2D1C5;--panel:#1C2B24;--missing:#1C2B24;--hover-surface:#2A3E33;--plate-shadow:#293F33;--notice-bg:#263B30;--notice-ink:#C4D9CA;--bench-panel:#25382E;--formula-rule:rgba(231,240,229,.09);--backdrop:rgba(4,9,7,.88);--outage-wash:#333F22;--signal-node:#2E4739;--chart-axis:#8DA99A;--chart-grid:rgba(231,240,229,.16);--hover-bg:#B7D136;--hover-ink:var(--on-acid);}
 @media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--paper:#101915;--white:#192620;--ink:#E7F0E5;--acid:#D8F24A;--muted:#B4C5B8;--blue:#A9BDFF;--line:#668175;--minor:#BBCBC0;--subdued:#B7CCBF;--headline-alt:#B4D2BE;--hero-copy:#C2D1C5;--panel:#1C2B24;--missing:#1C2B24;--hover-surface:#2A3E33;--plate-shadow:#293F33;--notice-bg:#263B30;--notice-ink:#C4D9CA;--bench-panel:#25382E;--formula-rule:rgba(231,240,229,.09);--backdrop:rgba(4,9,7,.88);--outage-wash:#333F22;--signal-node:#2E4739;--chart-axis:#8DA99A;--chart-grid:rgba(231,240,229,.16);--hover-bg:#B7D136;--hover-ink:var(--on-acid);}}
 
-/* Bright chartreuse stays a paper-style notation, with dark text in both schemes. */
+/* Chartreuse sáng giữ kiểu ghi chú trên giấy, chữ tối ở cả hai theme. */
 .poster-cta,.run-strip,.connection-state:has([data-state=live]),.notice-ribbon,.map-tabs button[aria-pressed=true],.atlas-research-question,.atlas-limit-stamp,.plate-view,.instrument-controls button:hover:enabled,.instrument-controls select:hover,#runReplay,.atlas-plate-dialog button:hover,.atlas-plate-dialog button[aria-pressed=true]{color:var(--on-acid)}
 .poster-cta:hover,#runReplay:hover:enabled{background:var(--hover-bg);color:var(--hover-ink)}
 .atlas-route-states li:nth-child(3) > span{color:var(--ink)}
@@ -176,12 +176,12 @@
 @media(max-width:1080px){.mast-actions{grid-column:3;grid-row:1}}
 @media(max-width:600px){.mast-actions{display:contents}.mast-coord{grid-row:2;grid-column:1;display:grid}.theme-toggle{grid-row:2;grid-column:2;justify-self:end}.return-home{grid-column:2;grid-row:1;justify-self:end}}
 
-/* Rule lines within bright notation use its own foreground, not inverse page ink. */
+/* Đường kẻ trong ghi chú sáng dùng màu chữ của chính nó, không dùng màu đảo của trang. */
 .run-strip span+span{border-left-color:var(--on-acid)}
 .run-strip span:nth-child(n+3){border-top-color:var(--on-acid)}
 .map-tabs button[aria-pressed=true]{border-color:var(--on-acid)}
 
-/* Edition 05: same Atlas paper and night palette, dark instrument plate in night theme. */
+/* Edition 05: cùng bảng màu Atlas ngày/đêm, bảng thiết bị tối trong theme đêm. */
 :root[data-theme=dark]{--plate-paper:#101915;--plate-ink:#E7F0E5;--plate-focus:#A9BDFF}
 @media(prefers-color-scheme:dark){:root:not([data-theme]){--plate-paper:#101915;--plate-ink:#E7F0E5;--plate-focus:#A9BDFF}}
 .plate-open picture{display:block;background:var(--plate-paper)}
@@ -204,11 +204,11 @@
 :root[data-theme=dark] .plot-sheet .plot-cross:after{transform:rotate(90deg)}
 :root[data-theme=dark] #chartEmpty strong,:root[data-theme=dark] #chartEmptyHint{background:rgba(16,28,22,.94);color:var(--ink)}
 .colo-foot{justify-content:flex-end}
-/* Local bundled fonts; no remote font request or Latin-only unicode range. */
+/* Font tự đóng gói cục bộ; không gọi font từ xa, không giới hạn unicode chỉ Latin. */
 svg text{font-family:var(--mono)}
-/* The locally loaded display font has tighter native letter spacing than its fallback. */
+/* Font hiển thị tải cục bộ có khoảng chữ gốc chặt hơn font dự phòng. */
 .lead-copy #project-title{letter-spacing:-.025em}
 .survey-label h2,.reading-sheet h3,.atlas-ch-head h2,.bench-log h3{letter-spacing:-.022em}
 
-/* INDEX follows the reading position; native anchors retain normal keyboard behavior. */
+/* INDEX theo vị trí đang đọc; anchor gốc vẫn giữ hành vi bàn phím bình thường. */
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}

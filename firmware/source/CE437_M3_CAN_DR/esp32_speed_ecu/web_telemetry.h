@@ -1,5 +1,5 @@
 #pragma once
-// Wi-Fi/MQTT runs in a low-priority task; only snapshots + state cross queues.
+// Wi-Fi/MQTT chạy trong task ưu tiên thấp; chỉ snapshot + trạng thái đi qua queue.
 #if WEB_ENABLE != 0 && WEB_ENABLE != 1
 #error "WEB_ENABLE must be 0 or 1"
 #endif
@@ -31,7 +31,7 @@ QueueHandle_t sampleQueue = nullptr, statusQueue = nullptr;
 TaskHandle_t workerHandle = nullptr;
 State lastMainState=State::Boot;
 
-// Only called by Arduino loop task; never print from the Wi-Fi worker.
+// Chỉ task loop của Arduino gọi; task Wi-Fi không bao giờ in Serial.
 const char* statusLine(State s) {
   switch (s) {
     case State::WiFiConnecting: return "#WEB WiFi connecting\n";
@@ -72,17 +72,17 @@ void networkWorker(void*) {
   PubSubClient mqtt(socket);
   mqtt.setServer(BROKER,PORT);
   mqtt.setKeepAlive(15);
-  mqtt.setSocketTimeout(3); // MQTT CONNACK / read wait, in seconds
-  // 512B buffer fits 400B JSON + topic + header.
+  mqtt.setSocketTimeout(3); // Thời gian chờ CONNACK/đọc MQTT, tính bằng giây
+  // Buffer 512 B đủ cho JSON 400 B + topic + header.
   if (!mqtt.setBufferSize(512)) { postState(State::Disabled); vTaskDelete(nullptr); return; }
-  socket.setConnectionTimeout(3000); // TCP connect; DNS may take longer
-  // Blocking DNS/TCP/CONNACK stays inside this worker.
+  socket.setConnectionTimeout(3000); // Timeout nối TCP; phân giải DNS có thể lâu hơn
+  // DNS/TCP/CONNACK chặn vẫn nằm trong task này.
   char clientId[40];
   const uint64_t chip=ESP.getEfuseMac();
   snprintf(clientId,sizeof clientId,"ce437-23521100-%012" PRIx64,chip&UINT64_C(0xffffffffffff));
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
-  WiFi.setAutoReconnect(false); // own attempt schedule
+  WiFi.setAutoReconnect(false); // tự lên lịch thử lại
 
   uint32_t now=millis(), nextWiFi=now, nextMQTT=now;
   uint32_t wifiDelay=INITIAL_BACKOFF_MS, mqttDelay=INITIAL_BACKOFF_MS;
@@ -138,14 +138,14 @@ void networkWorker(void*) {
     }
     now=millis();
     if (uint32_t(now-lastPublish)>=WEB_PUBLISH_MS) {
-      lastPublish=now; // Never replay missed time slots.
+      lastPublish=now; // Không phát bù các mốc thời gian đã lỡ.
       TelemetrySnapshot s{};
       const bool haveSample=xQueuePeek(sampleQueue,&s,0)==pdTRUE;
       const uint32_t sampleNow=millis();
       if (haveSample && uint32_t(sampleNow-s.t_ms)<MAX_SAMPLE_AGE_MS) {
         char body[PAYLOAD_CAP];
         const size_t n=formatPayload(body,sizeof body,s,sampleNow);
-        // PubSubClient publish() is QoS 0. False retained argument is explicit.
+        // publish() của PubSubClient là QoS 0; tham số retained=false ghi rõ.
         if (n && !mqtt.publish(TOPIC,reinterpret_cast<const uint8_t*>(body),unsigned(n),false)) {
           socket.stop(); online=false; nextMQTT=millis()+INITIAL_BACKOFF_MS;
           postState(State::MqttOffline);
@@ -167,11 +167,11 @@ void start() {
     return;
   }
   postState(State::Boot);
-  // Network worker on core 0, prio 1, 8192B stack (loop task is core 1).
+  // Task mạng ghim core 0, ưu tiên 1, stack 8192 B (task loop ở core 1).
   if (xTaskCreatePinnedToCore(networkWorker,"ce437_web",8192,nullptr,1,&workerHandle,0)!=pdPASS) {
     vQueueDelete(sampleQueue); sampleQueue=nullptr;
     postState(State::Disabled);
   }
 }
-} // namespace ce437_web
-#endif // WEB_ENABLE
+} // hết namespace ce437_web
+#endif // hết #if WEB_ENABLE

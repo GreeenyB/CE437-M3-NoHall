@@ -14,7 +14,7 @@ COLORS = {"GPS_TRACK": "#267b58", "OUTAGE": "#be5a12", "RECOVERY": "#6c3fa8"}
 
 def plot_rows(ax, rows, label):
     ax.clear()
-    # Break the path at gaps, time resets and missing/invalid coordinates.
+    # Ngắt nét quỹ đạo tại gap, lúc thời gian reset và khi thiếu/toạ độ sai.
     last = None
     used = set()
     segments = {name: [] for name in COLORS}
@@ -89,8 +89,8 @@ def main():
         from matplotlib.animation import FuncAnimation
         rows = deque(maxlen=3000)
         decoder = PacketReader()
-        # Serial exclusively owned by this process. For the report, capture first,
-        # then plot its CSV. Use two physical ports only for independent sessions.
+        # Cổng serial do riêng tiến trình này giữ. Để làm báo cáo: capture trước,
+        # rồi vẽ từ file CSV đó. Chỉ dùng 2 cổng vật lý khi chạy 2 phiên độc lập.
         with open_port(a.port, a.baud, 0) as port:
             def update(_):
                 n = min(port.in_waiting, 8192)

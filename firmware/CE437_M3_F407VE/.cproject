@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?fileVersion 4.0.0?>
+<cproject storage_type_id="org.eclipse.cdt.core.XmlProjectDescriptionStorage">
+  <storageModule moduleId="org.eclipse.cdt.core.settings">
+    <cconfiguration id="com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.40743701">
+      <storageModule moduleId="org.eclipse.cdt.core.settings" buildSystemId="org.eclipse.cdt.managedbuilder.core.configurationDataProvider" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.40743701" name="Debug">
+        <externalSettings />
+        <extensions>
+          <extension id="org.eclipse.cdt.core.ELF" point="org.eclipse.cdt.core.BinaryParser" />
+          <extension id="org.eclipse.cdt.core.GASErrorParser" point="org.eclipse.cdt.core.ErrorParser" />
+          <extension id="org.eclipse.cdt.core.GmakeErrorParser" point="org.eclipse.cdt.core.ErrorParser" />
+          <extension id="org.eclipse.cdt.core.GLDErrorParser" point="org.eclipse.cdt.core.ErrorParser" />
+          <extension id="org.eclipse.cdt.core.CWDLocator" point="org.eclipse.cdt.core.ErrorParser" />
+          <extension id="org.eclipse.cdt.core.GCCErrorParser" point="org.eclipse.cdt.core.ErrorParser" />
+        </extensions>
+      </storageModule>
+      <storageModule moduleId="cdtBuildSystem" version="4.0.0">
+        <configuration artifactExtension="elf" artifactName="${ProjName}" buildArtefactType="org.eclipse.cdt.build.core.buildArtefactType.exe" buildProperties="org.eclipse.cdt.build.core.buildArtefactType=org.eclipse.cdt.build.core.buildArtefactType.exe,org.eclipse.cdt.build.core.buildType=org.eclipse.cdt.build.core.buildType.debug" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.40743701" parent="com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug" name="Debug">
+          <folderInfo id="com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.40743701." name="/" resourcePath="">
+            <toolChain id="com.st.stm32cube.ide.mcu.gnu.managedbuild.toolchain.exe.debug.40743702" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.toolchain.exe.debug" name="MCU ARM GCC">
+              <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_mcu.40743703" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_mcu" value="STM32F407VETx" valueType="string" />
+              <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_cpuid.40743704" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_cpuid" value="0" valueType="string" />
+              <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_coreid.40743705" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_coreid" value="0" valueType="string" />
+              <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_board.40743706" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_board" value="genericBoard" valueType="string" />
+              <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.floatabi.40743707" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.floatabi" value="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.floatabi.value.soft" valueType="enumerated" />
+              <targetPlatform id="com.st.stm32cube.ide.mcu.gnu.managedbuild.targetplatform.40743708" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.targetplatform" archList="all" osList="all" binaryParser="org.eclipse.cdt.core.ELF" isAbstract="false" />
+              <builder id="com.st.stm32cube.ide.mcu.gnu.managedbuild.builder.40743709" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.builder" name="GNU Make (CE437)" buildPath="${workspace_loc:/CE437_M3_F407VE}/Debug" managedBuildOn="false" command="make" arguments="" incrementalBuildTarget="all" cleanBuildTarget="clean" autoBuildTarget="all" enableCleanBuild="true" enableIncrementalBuild="true" enableAutoBuild="false" keepEnvironmentInBuildfile="false" parallelBuildOn="false" />
+              <tool id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.assembler.40743710" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.assembler">
+                <inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.assembler.input.40743711" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.assembler.input" />
+              </tool>
+              <tool id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.40743712" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler">
+                <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths.40743713" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths" valueType="includePath">
+                  <listOptionValue builtIn="false" value="${workspace_loc:/CE437_M3_F407VE/Core/Inc}" />
+                </option>
+                <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.definedsymbols.40743714" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.definedsymbols" valueType="definedSymbols">
+                  <listOptionValue builtIn="false" value="STM32F407xx" />
+                  <listOptionValue builtIn="false" value="CAN_LOOPBACK=0" />
+                  <listOptionValue builtIn="false" value="M3_LOCAL_ORIGIN=0" />
+                  <listOptionValue builtIn="false" value="M3_GPS_MASK_MS=0u" />
+                  <listOptionValue builtIn="false" value="M3_GPS_MASK_DELAY_MS=5000u" />
+                  <listOptionValue builtIn="false" value="CE437_TFT_PROFILE_F4VE_V2_J1=1" />
+                  <listOptionValue builtIn="false" value="CE437_TFT_SELFTEST=0" />
+                </option>
+                <inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.40743715" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c" />
+              </tool>
+              <tool id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.40743716" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker">
+                <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.option.script.40743717" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.option.script" value="${workspace_loc:/CE437_M3_F407VE/STM32F407VETX_FLASH.ld}" valueType="string" />
+                <inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.input.40743718" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.input" />
+              </tool>
+              <tool id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.archiver.40743719" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.archiver" />
+              <tool id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.size.40743720" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.size" />
+              <tool id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.objcopy.binary.40743721" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.objcopy.binary" />
+            </toolChain>
+          </folderInfo>
+          <sourceEntries>
+            <entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core" />
+          </sourceEntries>
+        </configuration>
+      </storageModule>
+      <storageModule moduleId="org.eclipse.cdt.core.externalSettings" />
+    </cconfiguration>
+    <cconfiguration id="com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.release.40743722">
+      <storageModule moduleId="org.eclipse.cdt.core.settings" buildSystemId="org.eclipse.cdt.managedbuilder.core.configurationDataProvider" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.release.40743722" name="Release">
+        <externalSettings />
+        <extensions>
+          <extension id="org.eclipse.cdt.core.ELF" point="org.eclipse.cdt.core.BinaryParser" />
+          <extension id="org.eclipse.cdt.core.GASErrorParser" point="org.eclipse.cdt.core.ErrorParser" />
+          <extension id="org.eclipse.cdt.core.GmakeErrorParser" point="org.eclipse.cdt.core.ErrorParser" />
+          <extension id="org.eclipse.cdt.core.GLDErrorParser" point="org.eclipse.cdt.core.ErrorParser" />
+          <extension id="org.eclipse.cdt.core.CWDLocator" point="org.eclipse.cdt.core.ErrorParser" />
+          <extension id="org.eclipse.cdt.core.GCCErrorParser" point="org.eclipse.cdt.core.ErrorParser" />
+        </extensions>
+      </storageModule>
+      <storageModule moduleId="cdtBuildSystem" version="4.0.0">
+        <configuration artifactExtension="elf" artifactName="${ProjName}" buildArtefactType="org.eclipse.cdt.build.core.buildArtefactType.exe" buildProperties="org.eclipse.cdt.build.core.buildArtefactType=org.eclipse.cdt.build.core.buildArtefactType.exe,org.eclipse.cdt.build.core.buildType=org.eclipse.cdt.build.core.buildType.release" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.release.40743722" parent="com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.release" name="Release">
+          <folderInfo id="com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.release.40743722." name="/" resourcePath="">
+            <toolChain id="com.st.stm32cube.ide.mcu.gnu.managedbuild.toolchain.exe.release.40743723" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.toolchain.exe.release" name="MCU ARM GCC">
+              <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_mcu.40743724" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_mcu" value="STM32F407VETx" valueType="string" />
+              <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_cpuid.40743725" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_cpuid" value="0" valueType="string" />
+              <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_coreid.40743726" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_coreid" value="0" valueType="string" />
+              <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_board.40743727" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.target_board" value="genericBoard" valueType="string" />
+              <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.floatabi.40743728" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.floatabi" value="com.st.stm32cube.ide.mcu.gnu.managedbuild.option.floatabi.value.soft" valueType="enumerated" />
+              <targetPlatform id="com.st.stm32cube.ide.mcu.gnu.managedbuild.targetplatform.40743729" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.targetplatform" archList="all" osList="all" binaryParser="org.eclipse.cdt.core.ELF" isAbstract="false" />
+              <builder id="com.st.stm32cube.ide.mcu.gnu.managedbuild.builder.40743730" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.builder" name="GNU Make (CE437)" buildPath="${workspace_loc:/CE437_M3_F407VE}/Release" managedBuildOn="false" command="make" arguments="" incrementalBuildTarget="all" cleanBuildTarget="clean" autoBuildTarget="all" enableCleanBuild="true" enableIncrementalBuild="true" enableAutoBuild="false" keepEnvironmentInBuildfile="false" parallelBuildOn="false" />
+              <tool id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.assembler.40743731" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.assembler">
+                <inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.assembler.input.40743732" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.assembler.input" />
+              </tool>
+              <tool id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.40743733" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler">
+                <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths.40743734" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths" valueType="includePath">
+                  <listOptionValue builtIn="false" value="${workspace_loc:/CE437_M3_F407VE/Core/Inc}" />
+                </option>
+                <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.definedsymbols.40743735" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.definedsymbols" valueType="definedSymbols">
+                  <listOptionValue builtIn="false" value="STM32F407xx" />
+                  <listOptionValue builtIn="false" value="CAN_LOOPBACK=0" />
+                  <listOptionValue builtIn="false" value="M3_LOCAL_ORIGIN=0" />
+                  <listOptionValue builtIn="false" value="M3_GPS_MASK_MS=0u" />
+                  <listOptionValue builtIn="false" value="M3_GPS_MASK_DELAY_MS=5000u" />
+                  <listOptionValue builtIn="false" value="CE437_TFT_PROFILE_F4VE_V2_J1=1" />
+                  <listOptionValue builtIn="false" value="CE437_TFT_SELFTEST=0" />
+                </option>
+                <inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.40743736" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c" />
+              </tool>
+              <tool id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.40743737" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker">
+                <option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.option.script.40743738" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.option.script" value="${workspace_loc:/CE437_M3_F407VE/STM32F407VETX_FLASH.ld}" valueType="string" />
+                <inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.input.40743739" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.input" />
+              </tool>
+              <tool id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.archiver.40743740" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.archiver" />
+              <tool id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.size.40743741" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.size" />
+              <tool id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.objcopy.binary.40743742" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.objcopy.binary" />
+            </toolChain>
+          </folderInfo>
+          <sourceEntries>
+            <entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core" />
+          </sourceEntries>
+        </configuration>
+      </storageModule>
+      <storageModule moduleId="org.eclipse.cdt.core.externalSettings" />
+    </cconfiguration>
+  </storageModule>
+  <storageModule moduleId="cdtBuildSystem" version="4.0.0">
+    <project id="CE437_M3_F407VE.null.407437" name="CE437_M3_F407VE" />
+  </storageModule>
+  <storageModule moduleId="org.eclipse.cdt.core.LanguageSettingsProviders" />
+  <storageModule moduleId="scannerConfiguration">
+    <autodiscovery enabled="true" problemReportingEnabled="true" selectedProfileId="" />
+  </storageModule>
+</cproject>

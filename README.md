@@ -24,13 +24,15 @@ ESP32 gửi telemetry lên broker MQTT (`broker.hivemq.com`, topic `greenyb/ce43
 | Thư mục | Nội dung |
 |---|---|
 | `bao-cao/` | Báo cáo DOCX + PDF, slide PPTX final |
-| `firmware/` | `CE437_M3_CAN_DR_NoHall_WiFi_TFT_v2.zip` (bản chính thức, cập nhật 28/12: HUD_FIX + HUD Premium) và `source/`: source STM32/ESP32 kèm hướng dẫn build, BIN/ELF HUD live build sẵn, previews; thêm `diagnostics/` chứa firmware test màn hình |
+| `firmware/` | `CE437_M3_CAN_DR_NoHall_WiFi_TFT_v2.zip` (bản chính thức, cập nhật 28/12: HUD_FIX + HUD Premium) và `source/`: source STM32/ESP32 kèm hướng dẫn build, BIN/ELF HUD live build sẵn, previews; thêm `diagnostics/` chứa firmware test màn hình; `CE437_M3_F407VE/` + `CE437_M3_F407VE_CubeIDE_Premium.zip`: project STM32CubeIDE riêng cho STM32F407VET6 |
 | `web/` | Nguồn dashboard v5.1.1 (đã triển khai; cache-bump ở commit `d2238a1`): HTML/CSS/JS, font WOFF2 tự host, sơ đồ bản sáng/tối; xem `web/README_CE437_WEB.md` |
 | `diagrams/` | 4 sơ đồ (khối + hoạt động, NoHall + Hall); SVG/PDF vector, PNG 300 dpi; 2 sơ đồ hoạt động có thêm bản tối |
 | `docs/` | Hướng dẫn nối dây, kiểm chứng M3, minh chứng bring-up kit 27/12/2026 và TFT/HUD 28/12/2026 |
 | `blender/` | Scene minh hoạ hệ thống (`CE437_M3_wired_{A,B}_v3.blend`, script dựng cảnh và hướng dẫn; hình minh họa không phải ảnh kit) |
 
 **Gói firmware cập nhật 28/12/2026 (HUD_FIX + HUD Premium):** 78 mục, SHA-256 ZIP `d8152890cfabd44613ea8b89bc407fac21e8e139223a5670186b8a9e1b499351`. Firmware vẫn là v2: không thay thuật toán, pin map hay máy trạng thái; chỉ sửa đường ghi cửa sổ `0x2A/0x2B` và timing FSMC của driver TFT (HUD_FIX) rồi làm lại splash và giao diện HUD (Premium). BIN HUD live build sẵn: SHA-256 `42aa82fb6df3d80711d1f47e9ee10f17ea9d5bae6366c3d211a386d7da4c70da`, đã nạp và verify PASS trên kit ngày 28/12. Chi tiết ở `docs/EVIDENCE_BRINGUP_20261228.md` và `firmware/README.md`. Bản ZIP mới nhất đóng lại sau khi dịch toàn bộ comment trong code sang tiếng Việt, logic giữ nguyên.
+
+**Project STM32CubeIDE cho riêng STM32F407VET6:** `firmware/CE437_M3_F407VE/` (và ZIP `firmware/CE437_M3_F407VE_CubeIDE_Premium.zip`, 29 mục, SHA-256 `3ba01feab8bf92a199fee2f632fc5f6d5a844786bc00dfd691f7244ec14cf3f4`). Cùng mã nguồn STM32 với nhánh M3 (logic giữ nguyên, comment tiếng Việt), cấu trúc `Core/Src`, `Core/Inc`, `Core/Startup`, `.project`, `.cproject`, `Makefile`; mở bằng STM32CubeIDE → File → Import → General → Existing Projects into Workspace → chọn thư mục `CE437_M3_F407VE` → Build Project (Debug/Release). Project dùng Makefile, không có `.ioc`/HAL vì firmware tự cấu hình thanh ghi; chi tiết ở `firmware/CE437_M3_F407VE/README.md`.
 
 **Gói web RC v5.1.1 tại commit `8391c5b` (trước cache-bump):** SHA-256 gói triển khai `CE437_web_page_v5.1.1.zip` `0dcf6fcb0b7c9eb7e18e169426735717b30efc9fbcb1ae0cebc2aab182cf3256`; gói triển khai riêng đi kèm bộ RC, không nằm trong cây repo. Bản triển khai hiện tại có hai thay đổi query trong `web/index.html` và `web/ce437.js` ở commit `d2238a1`; gói ZIP RC lịch sử giữ nguyên hash trên. CSS và PNG không đổi byte trong commit cache-bump.
 

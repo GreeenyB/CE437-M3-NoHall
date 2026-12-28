@@ -9,8 +9,8 @@
   - `CE437_HUD_DESIGN.md`: bố cục, palette, font và chiến lược redraw của HUD Premium.
   - `previews/`: 6 ảnh PNG render từ renderer host (không phải ảnh kit).
 - `diagnostics/CE437_TFT_SCREEN_TEST_F407VE_20261228.zip`: firmware test màn hình độc lập theo driver SmartT, đã dùng để chốt kit và màn hình hoạt động bình thường ngày 28/12 (BIN SHA-256 `19af64e7f0a703106e823aa59645db8fb123b5bc31d266c33296660ba80bf6a2`).
-- `CE437_M3_F407VE/`: project STM32CubeIDE cho riêng STM32F407VET6 (`Core/Inc`, `Core/Src`, `Core/Startup`, `.project`, `.cproject`, `Makefile`, linker); cùng mã nguồn STM32 (comment tiếng Việt, logic giữ nguyên). Mở: STM32CubeIDE → File → Import → General → Existing Projects into Workspace → chọn thư mục này. Chi tiết trong `CE437_M3_F407VE/README.md`.
-- `CE437_M3_F407VE_CubeIDE_Premium.zip`: gói ZIP của project trên (29 mục, SHA-256 `3ba01feab8bf92a199fee2f632fc5f6d5a844786bc00dfd691f7244ec14cf3f4`).
+- `CE437_M3_CubeMX_F407VE/`: project STM32CubeIDE/CubeMX cho STM32F407VET6 (`.ioc`, `Core/Inc`, `Core/Src`, `Core/Startup`, `Drivers/CMSIS`, `Drivers/STM32F4xx_HAL_Driver`, `.project`, `.cproject`, `Makefile`); có các vùng `USER CODE BEGIN/END`, logic M3 giữ nguyên (BIN khớp bản Premium). Mở: STM32CubeIDE → File → Import → General → Existing Projects into Workspace → chọn thư mục này. Chi tiết trong `CE437_M3_CubeMX_F407VE/README.md`.
+- `CE437_M3_CubeMX_F407VE_Premium.zip`: gói ZIP của project trên (136 mục, SHA-256 `00b3321ded12e36d808a2d2462a5bac724ed68879f21b4ab7dcf750d347f864d`).
 
 ## Cấu hình mặc định (nhánh NoHall)
 
